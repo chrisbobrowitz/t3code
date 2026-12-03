@@ -1,6 +1,7 @@
 import type {
   EnvironmentId,
   ProviderInstanceId,
+  ProviderMcpServerAction,
   ProviderMcpServerState,
   ProviderMcpServerStatus,
 } from "@t3tools/contracts";
@@ -60,6 +61,11 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+export interface ActiveMcpServerAction {
+  readonly server: string;
+  readonly action: "signIn" | ProviderMcpServerAction;
+}
+
 export function useProviderMcpStatus(target: {
   readonly environmentId: EnvironmentId;
   readonly instanceId: ProviderInstanceId;
@@ -84,15 +90,28 @@ export function useProviderMcpStatus(target: {
     requested.add(key);
     for (const listener of listeners) listener();
   };
-  const signIn = useMcpSignIn(target, query.refresh);
-  return { query, requested: isRequested, check, ...signIn };
+  const actions = useMcpActions(target, query.refresh);
+  return { query, requested: isRequested, check, ...actions };
+}
+
+function actionFailureTitle(server: string, action: ProviderMcpServerAction): string {
+  switch (action) {
+    case "reauthenticate":
+      return m(msg("Could not reauthenticate {server}", { server }));
+    case "reload":
+      return m(msg("Could not reload {server}", { server }));
+    case "unload":
+      return m(msg("Could not unload {server}", { server }));
+    case "remove":
+      return m(msg("Could not remove {server}", { server }));
+  }
 }
 
 /**
- * Starts sign-in, opens the provider's authorization page, and checks again when the user comes
- * back to the window, by which time the browser has usually finished the redirect.
+ * Runs MCP sign-in and lifecycle actions (`reauthenticate`, `reload`, `unload`, `remove`).
+ * When an action opens an OAuth page, waits for the user to return to the window before refreshing.
  */
-function useMcpSignIn(
+function useMcpActions(
   target: {
     readonly environmentId: EnvironmentId;
     readonly instanceId: ProviderInstanceId;
@@ -101,15 +120,57 @@ function useMcpSignIn(
   refresh: () => void,
 ) {
   const login = useAtomCommand(serverEnvironment.providerMcpLogin, { reportFailure: false });
-  // The server being signed in to, held until the user returns, so a second click cannot
-  // start a parallel attempt while the provider still waits for the first redirect.
-  const [signingIn, setSigningIn] = useState<string | null>(null);
+  const invokeAction = useAtomCommand(serverEnvironment.providerMcpAction, {
+    reportFailure: false,
+  });
+  // Held until an action settles or the user returns from OAuth so parallel clicks do not race.
+  const [pendingAction, setPendingAction] = useState<ActiveMcpServerAction | null>(null);
   const awaitReturn = useRef<AbortController | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drops the window focus listener of an attempt when the panel unmounts.
   useEffect(() => () => awaitReturn.current?.abort(), []);
+
+  const openAuthorizationUrl = (server: string, url: string) => {
+    const open = () => {
+      const api = readLocalApi();
+      if (api) void api.shell.openExternal(url);
+      else window.open(url, "_blank", "noopener");
+    };
+    open();
+    const controller = new AbortController();
+    awaitReturn.current = controller;
+    // A browser can block the tab opened after the request; the toast button is a fresh click,
+    // and dismissing the toast clears the pending lock if the user cancels sign-in.
+    const toastId = toastManager.add({
+      ...stackedThreadToast({
+        type: "info",
+        title: m(msg("Finish signing in to {server} in your browser", { server })),
+        description: m(msg("T3 Code checks again when you come back.")),
+        actionProps: {
+          children: m(msg("Open sign-in page")),
+          onClick: open,
+        },
+      }),
+      onClose: () => {
+        if (controller.signal.aborted) return;
+        controller.abort();
+        setPendingAction(null);
+      },
+    });
+    window.addEventListener(
+      "focus",
+      () => {
+        controller.abort();
+        toastManager.close(toastId);
+        setPendingAction(null);
+        refresh();
+      },
+      { signal: controller.signal },
+    );
+  };
+
   const signIn = async (server: string) => {
     awaitReturn.current?.abort();
-    setSigningIn(server);
+    setPendingAction({ server, action: "signIn" });
     const result = await login({
       environmentId: target.environmentId,
       input: {
@@ -119,7 +180,7 @@ function useMcpSignIn(
       },
     });
     if (result._tag === "Failure") {
-      setSigningIn(null);
+      setPendingAction(null);
       if (isAtomCommandInterrupted(result)) return;
       toastManager.add(
         stackedThreadToast({
@@ -132,39 +193,55 @@ function useMcpSignIn(
     }
     const url = result.value.authorizationUrl;
     if (url === null) {
-      setSigningIn(null);
+      setPendingAction(null);
       return refresh();
     }
-    const open = () => {
-      const api = readLocalApi();
-      if (api) void api.shell.openExternal(url);
-      else window.open(url, "_blank", "noopener");
-    };
-    open();
-    // A browser can block the tab opened after the request; the toast button is a fresh click.
-    const toastId = toastManager.add(
-      stackedThreadToast({
-        type: "info",
-        title: m(msg("Finish signing in to {server} in your browser", { server })),
-        description: m(msg("T3 Code checks again when you come back.")),
-        actionProps: {
-          children: m(msg("Open sign-in page")),
-          onClick: open,
-        },
-      }),
-    );
-    const controller = new AbortController();
-    awaitReturn.current = controller;
-    window.addEventListener(
-      "focus",
-      () => {
-        controller.abort();
-        toastManager.close(toastId);
-        setSigningIn(null);
-        refresh();
-      },
-      { signal: controller.signal },
-    );
+    openAuthorizationUrl(server, url);
   };
-  return { signIn, signingIn };
+
+  const runAction = async (
+    server: string,
+    action: ProviderMcpServerAction,
+    scope?: string,
+  ): Promise<boolean> => {
+    awaitReturn.current?.abort();
+    setPendingAction({ server, action });
+    const result = await invokeAction({
+      environmentId: target.environmentId,
+      input: {
+        instanceId: target.instanceId,
+        server,
+        action,
+        ...(scope === undefined ? {} : { scope }),
+        ...(target.cwd === undefined ? {} : { cwd: target.cwd }),
+      },
+    });
+    if (result._tag === "Failure") {
+      setPendingAction(null);
+      if (isAtomCommandInterrupted(result)) return false;
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: actionFailureTitle(server, action),
+          description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? "",
+        }),
+      );
+      return false;
+    }
+    const url = result.value.authorizationUrl;
+    if (url !== null) {
+      openAuthorizationUrl(server, url);
+      return true;
+    }
+    setPendingAction(null);
+    refresh();
+    return true;
+  };
+
+  const signingIn =
+    pendingAction?.action === "signIn" || pendingAction?.action === "reauthenticate"
+      ? pendingAction.server
+      : null;
+
+  return { signIn, signingIn, runAction, pendingAction };
 }

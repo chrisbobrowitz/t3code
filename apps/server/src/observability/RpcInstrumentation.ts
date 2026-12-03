@@ -52,6 +52,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.providerConsumeResetCredit]: "provider",
   [WS_METHODS.providerMcpStatus]: "provider",
   [WS_METHODS.providerMcpLogin]: "provider",
+  [WS_METHODS.providerMcpAction]: "provider",
   [WS_METHODS.providerAuthComplete]: "provider",
   [WS_METHODS.providerMcpSignInStart]: "provider",
   [WS_METHODS.providerMcpSignInComplete]: "provider",

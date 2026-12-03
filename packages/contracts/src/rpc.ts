@@ -42,6 +42,8 @@ import {
   ChatGptHandoffState,
 } from "./providerSetup.ts";
 import {
+  ProviderMcpActionInput,
+  ProviderMcpActionResult,
   ProviderMcpLoginInput,
   ProviderMcpLoginResult,
   ProviderMcpStatusInput,
@@ -537,6 +539,7 @@ export const WS_METHODS = {
   providerConsumeResetCredit: "provider.consumeResetCredit",
   providerMcpStatus: "provider.mcpStatus",
   providerMcpLogin: "provider.mcpLogin",
+  providerMcpAction: "provider.mcpAction",
   providerAuthComplete: "provider.auth.complete",
   chatGptReconnectProfile: "provider.chatgpt.reconnect-profile",
   chatGptImportProfile: "provider.chatgpt.import-profile",
@@ -844,6 +847,12 @@ const WsProviderMcpStatusRpc = Rpc.make(WS_METHODS.providerMcpStatus, {
 const WsProviderMcpLoginRpc = Rpc.make(WS_METHODS.providerMcpLogin, {
   payload: ProviderMcpLoginInput,
   success: ProviderMcpLoginResult,
+  error: ProviderSetupRpcError,
+});
+
+const WsProviderMcpActionRpc = Rpc.make(WS_METHODS.providerMcpAction, {
+  payload: ProviderMcpActionInput,
+  success: ProviderMcpActionResult,
   error: ProviderSetupRpcError,
 });
 
@@ -2528,6 +2537,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProviderConsumeResetCreditRpc,
   WsProviderMcpStatusRpc,
   WsProviderMcpLoginRpc,
+  WsProviderMcpActionRpc,
   WsProviderAuthStartRpc,
   WsProviderAuthCompleteRpc,
   WsChatGptReconnectProfileRpc,

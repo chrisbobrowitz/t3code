@@ -3,15 +3,18 @@ import {
   type EnvironmentId,
   type ProviderInstanceId,
   type ProviderMcpServerState,
+  type ProviderMcpServerStatus,
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
+import { useState } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 
 import { cn } from "../../lib/utils";
 import { useEnvironmentScope } from "../../state/session";
+import { McpServerActionMenu, McpServerRemoveDialog } from "../settings/McpServerActionMenu";
 import {
   MCP_STATE_BADGE,
   sortMcpServers,
@@ -47,12 +50,18 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
   const gt = useGT();
   const messages = useMessages();
   const canCheck = useEnvironmentScope(props.environmentId, AuthProvidersManageScope);
-  const { query, requested, check, signIn, signingIn } = useProviderMcpStatus({
+  const { query, requested, check, signIn, runAction, pendingAction } = useProviderMcpStatus({
     environmentId: props.environmentId,
     instanceId: props.providerInstanceId,
     cwd: props.cwd ?? undefined,
   });
+  const [serverToRemove, setServerToRemove] = useState<ProviderMcpServerStatus | null>(null);
+  const busy = pendingAction !== null;
   const result = query.data;
+  const confirmRemove = async (server: ProviderMcpServerStatus) => {
+    const ok = await runAction(server.name, "remove", server.scope);
+    if (ok) setServerToRemove(null);
+  };
   const [collapsed, setCollapsed] = useLocalStorage(
     "t3code:thread-details-mcp-collapsed",
     false,
@@ -80,7 +89,7 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
                     variant="ghost"
                     part="icon"
                     aria-label={checkLabel}
-                    disabled={!canCheck || query.isPending}
+                    disabled={!canCheck || query.isPending || busy}
                     onClick={check}
                   >
                     {query.isPending ? (
@@ -182,12 +191,13 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
           <ul className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0">
             {sortMcpServers(result.servers).map((server) => {
               const canSignIn = server.state === "needsAuth" && canCheck;
+              const isRowBusy = pendingAction?.server === server.name;
               const status = [messages(MCP_STATE_BADGE[server.state].label), server.scope]
                 .filter(Boolean)
                 .join(" · ");
               const body = (
                 <>
-                  {signingIn === server.name ? (
+                  {isRowBusy ? (
                     <Spinner className="size-2 shrink-0" />
                   ) : (
                     <span
@@ -206,50 +216,74 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
                 </>
               );
               return (
-                <li key={`${server.scope ?? ""}:${server.name}`} className="flex rounded-lg">
-                  <Tooltip>
-                    <TooltipTrigger
-                      delay={200}
-                      render={
-                        canSignIn ? (
-                          <ThreadDetailsControl
-                            size="sm"
-                            variant="ghost"
-                            part="row"
-                            multiline
-                            disabled={signingIn !== null}
-                            onClick={() => void signIn(server.name)}
-                          />
-                        ) : (
-                          <div
-                            className={cn(
-                              "flex w-full min-w-0 items-center rounded-lg py-1.5",
-                              THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
-                            )}
-                          />
-                        )
-                      }
-                    >
-                      {body}
-                    </TooltipTrigger>
-                    <TooltipPopup side="left">
-                      <p className="font-medium">{server.name}</p>
-                      <p className="text-muted-foreground">
-                        {canSignIn ? gt("Click to sign in") : status}
-                      </p>
-                      {server.detail ? (
-                        <p className="max-w-xs break-words text-muted-foreground">
-                          {server.detail}
+                <li
+                  key={`${server.scope ?? ""}:${server.name}`}
+                  className="flex min-w-0 items-center gap-0.5 rounded-lg"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Tooltip>
+                      <TooltipTrigger
+                        delay={200}
+                        render={
+                          canSignIn ? (
+                            <ThreadDetailsControl
+                              size="sm"
+                              variant="ghost"
+                              part="row"
+                              multiline
+                              disabled={busy}
+                              onClick={() => void signIn(server.name)}
+                            />
+                          ) : (
+                            <div
+                              className={cn(
+                                "flex w-full min-w-0 items-center rounded-lg py-1.5",
+                                THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
+                              )}
+                            />
+                          )
+                        }
+                      >
+                        {body}
+                      </TooltipTrigger>
+                      <TooltipPopup side="left">
+                        <p className="font-medium">{server.name}</p>
+                        <p className="text-muted-foreground">
+                          {canSignIn ? gt("Click to sign in") : status}
                         </p>
-                      ) : null}
-                    </TooltipPopup>
-                  </Tooltip>
+                        {server.detail ? (
+                          <p className="max-w-xs break-words text-muted-foreground">
+                            {server.detail}
+                          </p>
+                        ) : null}
+                      </TooltipPopup>
+                    </Tooltip>
+                  </div>
+                  {canCheck ? (
+                    <McpServerActionMenu
+                      server={server}
+                      disabled={busy || query.isPending}
+                      busy={isRowBusy}
+                      onAction={(action) => void runAction(server.name, action, server.scope)}
+                      onRequestRemove={() => setServerToRemove(server)}
+                    />
+                  ) : null}
                 </li>
               );
             })}
           </ul>
         )}
       </div>
+      <McpServerRemoveDialog
+        server={serverToRemove}
+        removing={
+          serverToRemove !== null &&
+          pendingAction?.server === serverToRemove.name &&
+          pendingAction.action === "remove"
+        }
+        onClose={() => setServerToRemove(null)}
+        onConfirm={(server) => void confirmRemove(server)}
+      />
     </ThreadDetailsSection>
   );
 }

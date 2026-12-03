@@ -1745,6 +1745,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:provider:mcp-login",
       tag: WS_METHODS.providerMcpLogin,
     }),
+    providerMcpAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:provider:mcp-action",
+      tag: WS_METHODS.providerMcpAction,
+    }),
     consumeResetCredit: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:consume-reset-credit",
       tag: WS_METHODS.providerConsumeResetCredit,
