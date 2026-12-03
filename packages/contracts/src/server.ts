@@ -674,6 +674,15 @@ const EnvironmentThemeColors = Schema.Record(
 
 export const THEME_CSS_MAX_LENGTH = 100_000;
 
+const EnvironmentThemeSyntax = Schema.Record(
+  Schema.String.check(Schema.isPattern(/^[a-z][a-z_.]{0,63}$/)),
+  Schema.Struct({
+    color: Schema.optional(EnvironmentThemeColor),
+    font_style: Schema.optional(Schema.Literals(["italic", "normal"])),
+    font_weight: Schema.optional(Schema.Literals([400, 700])),
+  }),
+);
+
 const environmentThemeFields = {
   version: Schema.optional(Schema.Literal(1)),
   name: TrimmedNonEmptyString.check(Schema.isMaxLength(48)),
@@ -690,6 +699,13 @@ const environmentThemeFields = {
   ),
   /** Custom styles for web and desktop clients. */
   css: Schema.optional(Schema.String.check(Schema.isMaxLength(THEME_CSS_MAX_LENGTH))),
+  /** Code colors by Highlights token type for each appearance, as a VS Code theme import produces. */
+  syntax: Schema.optional(
+    Schema.Struct({
+      light: Schema.optional(EnvironmentThemeSyntax),
+      dark: Schema.optional(EnvironmentThemeSyntax),
+    }),
+  ),
 };
 
 export const EnvironmentThemeFile = Schema.Struct(environmentThemeFields);

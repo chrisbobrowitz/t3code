@@ -76,7 +76,18 @@ You can also use a minimal palette format—T3 Code generates the remaining toke
 }
 ```
 
-Include an optional `css` string for [custom CSS](#custom-css). Write updates atomically (temp file + rename) so clients never read a partial file.
+Include an optional `css` string for [custom CSS](#custom-css). Include an optional `syntax` object to color code, keyed by appearance and then by token type, in the same shape a VS Code theme import produces:
+
+```json
+"syntax": {
+  "dark": {
+    "keyword": { "color": "#f92672" },
+    "comment": { "color": "#75715e", "font_style": "italic" }
+  }
+}
+```
+
+Write updates atomically (temp file + rename) so clients never read a partial file.
 
 ### Background image
 

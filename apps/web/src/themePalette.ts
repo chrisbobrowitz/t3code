@@ -322,6 +322,7 @@ function publishedThemeColors(
 }
 
 function environmentThemeDefinition(theme: EnvironmentTheme): ThemeDefinition {
+  const syntax = parseThemeSyntax(theme.syntax);
   const variants: Partial<Record<ThemeAppearance, ThemeColors>> = {};
   for (const [variantAppearance, variantColors] of Object.entries(theme.variants ?? {})) {
     if (variantAppearance === theme.appearance) continue;
@@ -349,6 +350,7 @@ function environmentThemeDefinition(theme: EnvironmentTheme): ThemeDefinition {
       ? { managed: true }
       : {}),
     ...(theme.css ? { css: theme.css } : {}),
+    ...(syntax ? { syntax } : {}),
   };
 }
 
