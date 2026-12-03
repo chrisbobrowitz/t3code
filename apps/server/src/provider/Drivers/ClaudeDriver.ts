@@ -516,9 +516,9 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     );
 
     // From the home directory no project `.mcp.json` applies, so only user-level servers show.
-    const homeDirectory = yield* HostProcess.HomeDirectory;
     const mcpStatus = (cwd: string | undefined) =>
       probeClaudeMcpStatus(effectiveConfig, processEnv, cwd ?? homeDirectory).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
         Effect.mapError(
@@ -553,6 +553,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
           Effect.map(({ authorizationUrl }) => ({ authorizationUrl })),
         ),
       ).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
         Effect.mapError(

@@ -42,10 +42,10 @@ export function KeepAwakeCup() {
   if (!available) return null;
   const label =
     hold === "on"
-      ? gt("Keeping this computer awake. Click to let it sleep.")
+      ? gt`Keeping this computer awake. Click to let it sleep.`
       : hold === "agents"
-        ? gt("Keeping this computer awake until agents finish. Click to let it sleep.")
-        : gt("Keep this computer awake. Right-click to keep it awake until agents finish.");
+        ? gt`Keeping this computer awake until agents finish. Click to let it sleep.`
+        : gt`Keep this computer awake. Right-click to keep it awake until agents finish.`;
   const onContextMenu = (event: MouseEvent) => {
     event.preventDefault();
     press("right");
@@ -86,7 +86,7 @@ export function useKeepAwakeCommandItem(): CommandPaletteActionItem | null {
     kind: "action",
     value: "action:keep-awake",
     searchTerms: ["keep awake", "caffeinate", "sleep", "awake", "coffee"],
-    title: hold === "off" ? gt("Keep this computer awake") : gt("Let this computer sleep"),
+    title: hold === "off" ? gt`Keep this computer awake` : gt`Let this computer sleep`,
     icon: <CoffeeIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       press("left");

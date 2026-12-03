@@ -266,6 +266,8 @@ export function buildClaudeCapabilitiesProbeQueryOptions(input: {
   readonly cwd: string | undefined;
   readonly managedMcpConfig: boolean;
   readonly spawnVia: LaunchedChild.Spawn | "launcher-thread" | undefined;
+  /** Load the user's MCP servers, for a probe that reads their status. */
+  readonly loadMcpServers?: boolean;
 }): ClaudeQueryOptions {
   const { spawnVia } = input;
   return {
@@ -663,8 +665,8 @@ const startClaudeMcpQuery = Effect.fn("ClaudeProvider.startMcpQuery")(function* 
   const spawnVia =
     platform === "win32"
       ? "launcher-thread"
-      : platform === "linux" && (yield* Effect.promise(supportsEnvChdir))
-        ? "env"
+      : platform === "linux"
+        ? LaunchedChild.makeLaunch(yield* ChildProcessSpawner.ChildProcessSpawner)
         : undefined;
   const q = yield* Effect.tryPromise({
     try: async () => {

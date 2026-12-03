@@ -6,7 +6,7 @@ import type {
   OrchestrationV2GetAntigravitySwarmWorkerTranscriptResult,
   ThreadId,
 } from "@t3tools/contracts";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowLeftIcon,
   InfoIcon,
@@ -184,7 +184,7 @@ export function SwarmPanel(props: SwarmPanelProps) {
   }
 
   const counts = summarizeSwarmMembers(swarm.members);
-  const title = swarm.title?.trim() || gt("Swarm");
+  const title = swarm.title?.trim() || gt`Swarm`;
   const channels = collectSwarmBoardChannels(swarm);
   const agents = collectSwarmBoardAgents(swarm);
   const effectiveChannelFilter =
@@ -193,7 +193,7 @@ export function SwarmPanel(props: SwarmPanelProps) {
       : null;
   const effectiveAgentFilter =
     agentFilter !== null && agents.includes(agentFilter) ? agentFilter : null;
-  const refreshLabel = gt("Refresh swarm");
+  const refreshLabel = gt`Refresh swarm`;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-swarm-panel>
@@ -211,32 +211,28 @@ export function SwarmPanel(props: SwarmPanelProps) {
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <StatusCountPill
                 dotClass={SWARM_MEMBER_STATE_META.working.dotClass}
-                label={gt("{count, plural, one {{count} working} other {{count} working}}", {
-                  count: counts.working,
-                  $context: "swarm active worker count",
-                })}
+                label={gt({
+                  context: "swarm active worker count",
+                })`${plural({ count: counts.working }, { one: part`${{ count: counts.working }} working`, other: part`${{ count: counts.working }} working` })}`}
               />
               <StatusCountPill
                 dotClass={SWARM_MEMBER_STATE_META.waiting.dotClass}
-                label={gt("{count, plural, one {{count} waiting} other {{count} waiting}}", {
-                  count: counts.waiting,
-                  $context: "swarm waiting worker count",
-                })}
+                label={gt({
+                  context: "swarm waiting worker count",
+                })`${plural({ count: counts.waiting }, { one: part`${{ count: counts.waiting }} waiting`, other: part`${{ count: counts.waiting }} waiting` })}`}
               />
               <StatusCountPill
                 dotClass={SWARM_MEMBER_STATE_META.killed.dotClass}
-                label={gt("{count, plural, one {{count} killed} other {{count} killed}}", {
-                  count: counts.killed,
-                  $context: "swarm killed worker count",
-                })}
+                label={gt({
+                  context: "swarm killed worker count",
+                })`${plural({ count: counts.killed }, { one: part`${{ count: counts.killed }} killed`, other: part`${{ count: counts.killed }} killed` })}`}
               />
               {counts.attention > 0 ? (
                 <Badge size="sm" variant={counts.error > 0 ? "error" : "warning"}>
                   <TriangleAlertIcon />
-                  {gt("{count, plural, one {{count} warning} other {{count} warnings}}", {
-                    count: counts.attention,
-                    $context: "swarm error or quota warning count",
-                  })}
+                  {gt({
+                    context: "swarm error or quota warning count",
+                  })`${plural({ count: counts.attention }, { one: part`${{ count: counts.attention }} warning`, other: part`${{ count: counts.attention }} warnings` })}`}
                 </Badge>
               ) : null}
             </div>
@@ -813,7 +809,7 @@ function SwarmWorkerTranscriptView(props: {
   const resolvedState = transcript?.state ?? props.member?.state ?? null;
   const resolvedModel = transcript?.model ?? props.member?.model ?? null;
   const stateMeta = resolvedState ? SWARM_MEMBER_STATE_META[resolvedState] : null;
-  const refreshLabel = gt("Refresh transcript");
+  const refreshLabel = gt`Refresh transcript`;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-swarm-worker-transcript>

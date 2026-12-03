@@ -6,14 +6,14 @@ import type {
   AntigravitySwarmPlan,
   AntigravitySwarmSnapshot,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, part, plural, type Msg } from "gt-react";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 
 export type SwarmBadgeVariant = "success" | "info" | "secondary" | "error" | "warning";
 
 export interface SwarmMemberStateMeta {
-  readonly label: string;
+  readonly label: string | Msg;
   readonly dotClass: string;
   readonly badgeVariant: SwarmBadgeVariant;
 }
@@ -22,32 +22,32 @@ export const SWARM_MEMBER_STATE_META: Readonly<
   Record<AntigravitySwarmMemberState, SwarmMemberStateMeta>
 > = {
   working: {
-    label: msg("Working", { $context: "swarm worker status" }),
+    label: msg({ context: "swarm worker status" })`Working`,
     dotClass: "bg-success",
     badgeVariant: "success",
   },
   waiting: {
-    label: msg("Waiting", { $context: "swarm worker status" }),
+    label: msg({ context: "swarm worker status" })`Waiting`,
     dotClass: "bg-info",
     badgeVariant: "info",
   },
   killed: {
-    label: msg("Killed", { $context: "swarm worker status" }),
+    label: msg({ context: "swarm worker status" })`Killed`,
     dotClass: "bg-muted-foreground/40",
     badgeVariant: "secondary",
   },
   error: {
-    label: msg("Error", { $context: "swarm worker status" }),
+    label: msg({ context: "swarm worker status" })`Error`,
     dotClass: "bg-destructive",
     badgeVariant: "error",
   },
   quota: {
-    label: msg("Quota", { $context: "swarm worker status" }),
+    label: msg({ context: "swarm worker status" })`Quota`,
     dotClass: "bg-warning",
     badgeVariant: "warning",
   },
   stuck: {
-    label: msg("Stuck", { $context: "swarm worker status" }),
+    label: msg({ context: "swarm worker status" })`Stuck`,
     dotClass: "bg-warning",
     badgeVariant: "warning",
   },
@@ -137,40 +137,36 @@ export function formatSwarmMemberSummary(
   if (counts.working > 0) {
     parts.push(
       resolve(
-        msg("{count, plural, one {{count} working} other {{count} working}}", {
-          count: counts.working,
-          $context: "swarm active worker count",
-        }),
+        msg({
+          context: "swarm active worker count",
+        })`${plural({ count: counts.working }, { one: part`${{ count: counts.working }} working`, other: part`${{ count: counts.working }} working` })}`,
       ),
     );
   }
   if (counts.waiting > 0) {
     parts.push(
       resolve(
-        msg("{count, plural, one {{count} waiting} other {{count} waiting}}", {
-          count: counts.waiting,
-          $context: "swarm waiting worker count",
-        }),
+        msg({
+          context: "swarm waiting worker count",
+        })`${plural({ count: counts.waiting }, { one: part`${{ count: counts.waiting }} waiting`, other: part`${{ count: counts.waiting }} waiting` })}`,
       ),
     );
   }
   if (counts.attention > 0) {
     parts.push(
       resolve(
-        msg("{count, plural, one {{count} needs attention} other {{count} need attention}}", {
-          count: counts.attention,
-          $context: "swarm error or quota worker count",
-        }),
+        msg({
+          context: "swarm error or quota worker count",
+        })`${plural({ count: counts.attention }, { one: part`${{ count: counts.attention }} needs attention`, other: part`${{ count: counts.attention }} need attention` })}`,
       ),
     );
   }
   if (counts.killed > 0) {
     parts.push(
       resolve(
-        msg("{count, plural, one {{count} killed} other {{count} killed}}", {
-          count: counts.killed,
-          $context: "swarm killed worker count",
-        }),
+        msg({
+          context: "swarm killed worker count",
+        })`${plural({ count: counts.killed }, { one: part`${{ count: counts.killed }} killed`, other: part`${{ count: counts.killed }} killed` })}`,
       ),
     );
   }

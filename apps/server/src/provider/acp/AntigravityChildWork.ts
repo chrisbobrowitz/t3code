@@ -378,6 +378,8 @@ const TranscriptLine = Schema.Struct({
 });
 type TranscriptStep = Schema.Schema.Type<typeof TranscriptLine>;
 const decodeTranscriptLine = Schema.decodeUnknownOption(Schema.fromJsonString(TranscriptLine));
+export type AntigravityTranscriptLine = TranscriptStep;
+export const decodeAntigravityTranscriptLine = decodeTranscriptLine;
 
 const REASONING_TEXT_CAP = 16_000;
 const ASSISTANT_TEXT_CAP = 32_000;
@@ -914,9 +916,9 @@ export function parseAntigravityTranscriptSteps(
 ): ReadonlyArray<OrchestrationV2NativeChildStep> {
   const launchPrompt = prompt.trim();
   return contents.split("\n").flatMap((line) =>
-    Option.match(decodeAntigravityTranscriptLine(line), {
-      onNone: () => [],
-      onSome: (step) =>
+    Option.match(decodeTranscriptLine(line), {
+      onNone: (): ReadonlyArray<OrchestrationV2NativeChildStep> => [],
+      onSome: (step: TranscriptStep) =>
         step.step_index === 0 &&
         step.type === "SYSTEM_MESSAGE" &&
         launchPrompt !== "" &&
@@ -941,10 +943,10 @@ export function parseAntigravityTranscriptSteps(
   );
 }
 
-/** Reads the tail of the transcript at the named child's own unlinked profile path. */
-async function readChildTranscriptRaw(
+/** Reads the bounded tail and mtime of a conversation's transcript at its unlinked profile path. */
+export async function readAntigravityTranscriptTail(
   profileRoot: string,
-  child: InvokeRecord["children"][number],
+  conversationId: string,
   byteCap: number,
   expectedLogUri?: string,
 ): Promise<
@@ -984,15 +986,22 @@ async function readChildTranscriptRaw(
     let lineStart = 0;
     if (tailStart > 0) {
       const newline = bytes.indexOf(0x0a);
-      if (newline === -1) return { contents: "", truncated: true };
+      if (newline === -1) return { contents: "", truncated: true, mtimeMs: stat.mtimeMs };
       lineStart = newline + 1;
     }
     const contents = bytes.toString("utf8", lineStart);
-    return { contents, truncated: tailStart > 0 };
+    return { contents, truncated: tailStart > 0, mtimeMs: stat.mtimeMs };
   } finally {
     await handle.close();
   }
 }
+
+/** Reads the tail of the transcript at the named child's own unlinked profile path. */
+const readChildTranscriptRaw = (
+  profileRoot: string,
+  child: InvokeRecord["children"][number],
+  byteCap: number,
+) => readAntigravityTranscriptTail(profileRoot, child.conversationId, byteCap, child.logUri);
 
 async function readChildTranscript(
   profileRoot: string,
@@ -1003,7 +1012,7 @@ async function readChildTranscript(
   const raw = await readChildTranscriptRaw(profileRoot, child, byteCap);
   if (raw === undefined) return undefined;
   return {
-    steps: raw.contents.length === 0 ? [] : transcriptSteps(raw.contents, prompt),
+    steps: raw.contents.length === 0 ? [] : parseAntigravityTranscriptSteps(raw.contents, prompt),
     truncated: raw.truncated,
   };
 }

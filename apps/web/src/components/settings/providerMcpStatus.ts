@@ -9,7 +9,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { msg, useMessages } from "gt-react";
+import { msg, useMessages, type Msg } from "gt-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { m } from "../../i18n/messages";
@@ -23,15 +23,15 @@ import { serverEnvironment } from "../../state/server";
 export const MCP_STATE_BADGE: Record<
   ProviderMcpServerState,
   {
-    readonly label: string;
+    readonly label: string | Msg;
     readonly variant: "success" | "warning" | "error" | "outline" | "info";
   }
 > = {
-  connected: { label: msg("Connected", { $context: "MCP server state" }), variant: "success" },
-  needsAuth: { label: msg("Needs sign-in", { $context: "MCP server state" }), variant: "warning" },
-  failed: { label: msg("Failed", { $context: "MCP server state" }), variant: "error" },
-  disabled: { label: msg("Disabled", { $context: "MCP server state" }), variant: "outline" },
-  pending: { label: msg("Connecting", { $context: "MCP server state" }), variant: "info" },
+  connected: { label: msg({ context: "MCP server state" })`Connected`, variant: "success" },
+  needsAuth: { label: msg({ context: "MCP server state" })`Needs sign-in`, variant: "warning" },
+  failed: { label: msg({ context: "MCP server state" })`Failed`, variant: "error" },
+  disabled: { label: msg({ context: "MCP server state" })`Disabled`, variant: "outline" },
+  pending: { label: msg({ context: "MCP server state" })`Connecting`, variant: "info" },
 };
 
 const STATE_ORDER: Record<ProviderMcpServerState, number> = {
@@ -124,7 +124,7 @@ function useMcpSignIn(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Could not sign in to {server}", { server })),
+          title: m(msg`Could not sign in to ${{ server }}`),
           description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? "",
         }),
       );
@@ -145,7 +145,7 @@ function useMcpSignIn(
     const toastId = toastManager.add(
       stackedThreadToast({
         type: "info",
-        title: m(msg("Finish signing in to {server} in your browser", { server })),
+        title: m(msg`Finish signing in to ${{ server }} in your browser`),
         description: m(msg("T3 Code checks again when you come back.")),
         actionProps: {
           children: m(msg("Open sign-in page")),

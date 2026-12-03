@@ -45,12 +45,12 @@ export function ThreadSwarmPanel(props: ThreadSwarmPanelProps) {
   if (swarm === null) return null;
 
   const counts = summarizeSwarmMembers(swarm.members);
-  const title = swarm.title?.trim() || gt("Swarm");
+  const title = swarm.title?.trim() || gt`Swarm`;
   const subtitle =
     swarm.backend === "spanner"
-      ? gt("Remote swarm (spanner)")
+      ? gt`Remote swarm (spanner)`
       : formatSwarmMemberSummary(counts, messages);
-  const refreshLabel = gt("Refresh swarm");
+  const refreshLabel = gt`Refresh swarm`;
   const openSwarm = () => {
     if (props.onOpenSwarm) {
       props.onOpenSwarm();
@@ -71,7 +71,7 @@ export function ThreadSwarmPanel(props: ThreadSwarmPanelProps) {
   return (
     <ThreadDetailsSection
       headingId="thread-details-swarm-heading"
-      title={gt("Swarm")}
+      title={gt`Swarm`}
       data-thread-swarm-panel
       actions={
         <Tooltip>

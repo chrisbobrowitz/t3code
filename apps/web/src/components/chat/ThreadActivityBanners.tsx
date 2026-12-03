@@ -36,6 +36,11 @@ import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import type { ThreadNowItem } from "./ThreadNow";
+import {
+  formatSwarmMemberSummary,
+  isSwarmActive,
+  summarizeSwarmMembers,
+} from "../swarm/swarmPresentation.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function extensionStatusBannerItem(

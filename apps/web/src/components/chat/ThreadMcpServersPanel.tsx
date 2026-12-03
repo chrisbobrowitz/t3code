@@ -4,7 +4,7 @@ import {
   type ProviderInstanceId,
   type ProviderMcpServerState,
 } from "@t3tools/contracts";
-import { T, useGT, useMessages } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 
@@ -58,16 +58,16 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
     false,
     Schema.Boolean,
   );
-  const collapseLabel = collapsed ? gt("Show MCP servers") : gt("Hide MCP servers");
+  const collapseLabel = collapsed ? gt`Show MCP servers` : gt`Hide MCP servers`;
   const servers = result?.supported ? result.servers : [];
   const needsAuthCount = servers.filter((server) => server.state === "needsAuth").length;
   const failedCount = servers.filter((server) => server.state === "failed").length;
-  const checkLabel = requested ? gt("Check MCP servers again") : gt("Check MCP servers");
+  const checkLabel = requested ? gt`Check MCP servers again` : gt`Check MCP servers`;
 
   return (
     <ThreadDetailsSection
       headingId="thread-details-mcp-heading"
-      title={gt("MCP servers")}
+      title={gt`MCP servers`}
       data-thread-mcp-panel
       actions={
         <span className="flex items-center gap-0.5">
@@ -128,24 +128,15 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
             {!requested || result === null
               ? collapseLabel
               : servers.length === 0
-                ? gt("No MCP servers")
+                ? gt`No MCP servers`
                 : needsAuthCount + failedCount === 0
-                  ? gt(
-                      "{count, plural, =1 {1 server, all connected} other {{count} servers, all connected}}",
-                      {
-                        count: servers.length,
-                      },
-                    )
+                  ? gt`${plural({ count: servers.length }, { one: part`${{ count: servers.length }} server, all connected`, other: part`${{ count: servers.length }} servers, all connected` })}`
                   : [
                       needsAuthCount > 0
-                        ? gt("{count, plural, =1 {1 needs sign-in} other {{count} need sign-in}}", {
-                            count: needsAuthCount,
-                          })
+                        ? gt`${plural({ count: needsAuthCount }, { one: part`${{ count: needsAuthCount }} needs sign-in`, other: part`${{ count: needsAuthCount }} need sign-in` })}`
                         : null,
                       failedCount > 0
-                        ? gt("{count, plural, =1 {1 failed} other {{count} failed}}", {
-                            count: failedCount,
-                          })
+                        ? gt`${plural({ count: failedCount }, { one: part`${{ count: failedCount }} failed`, other: part`${{ count: failedCount }} failed` })}`
                         : null,
                     ]
                       .filter(Boolean)
@@ -172,11 +163,11 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
           </p>
         ) : !result.supported ? (
           <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-            {gt("This provider does not report its MCP servers.")}
+            {gt`This provider does not report its MCP servers.`}
           </p>
         ) : result.servers.length === 0 ? (
           <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-            {gt("This provider loads no MCP servers.")}
+            {gt`This provider loads no MCP servers.`}
           </p>
         ) : (
           <ul className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0">
@@ -235,7 +226,7 @@ export function ThreadMcpServersPanel(props: ThreadMcpServersPanelProps) {
                     <TooltipPopup side="left">
                       <p className="font-medium">{server.name}</p>
                       <p className="text-muted-foreground">
-                        {canSignIn ? gt("Click to sign in") : status}
+                        {canSignIn ? gt`Click to sign in` : status}
                       </p>
                       {server.detail ? (
                         <p className="max-w-xs break-words text-muted-foreground">

@@ -19,12 +19,10 @@ export function ProviderMcpServersSection(props: {
   const result = query.data;
 
   return (
-    <SettingsSection title={gt("MCP servers")}>
+    <SettingsSection title={gt`MCP servers`}>
       <SettingsRow
-        title={gt("MCP servers")}
-        description={gt(
-          "User-level servers this provider loads, and whether each needs you to sign in. Projects can add more.",
-        )}
+        title={gt`MCP servers`}
+        description={gt`User-level servers this provider loads, and whether each needs you to sign in. Projects can add more.`}
         control={
           <Button
             type="button"
@@ -34,10 +32,10 @@ export function ProviderMcpServersSection(props: {
             onClick={check}
           >
             {query.isPending
-              ? gt("Checking")
+              ? gt`Checking`
               : requested
-                ? gt("Check again")
-                : gt("Check", { $context: "button that checks MCP server status" })}
+                ? gt`Check again`
+                : gt({ context: "button that checks MCP server status" })`Check`}
           </Button>
         }
       >
@@ -45,11 +43,11 @@ export function ProviderMcpServersSection(props: {
           <p className="px-3 pb-3 text-xs text-destructive-foreground sm:px-4">{query.error}</p>
         ) : result === null ? null : !result.supported ? (
           <p className="px-3 pb-3 text-xs text-muted-foreground sm:px-4">
-            {gt("This provider does not report its MCP servers.")}
+            {gt`This provider does not report its MCP servers.`}
           </p>
         ) : result.servers.length === 0 ? (
           <p className="px-3 pb-3 text-xs text-muted-foreground sm:px-4">
-            {gt("This provider loads no MCP servers.")}
+            {gt`This provider loads no MCP servers.`}
           </p>
         ) : (
           <ul className="grid gap-1.5 px-3 pb-3 sm:px-4" data-mcp-servers>
@@ -80,7 +78,7 @@ export function ProviderMcpServersSection(props: {
                       disabled={!canCheck || signingIn !== null}
                       onClick={() => void signIn(server.name)}
                     >
-                      {signingIn === server.name ? gt("Signing in") : gt("Sign in")}
+                      {signingIn === server.name ? gt`Signing in` : gt`Sign in`}
                     </Button>
                   ) : null}
                 </li>

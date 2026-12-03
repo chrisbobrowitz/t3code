@@ -969,7 +969,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           icon: "done" as const,
                           className: "text-success-foreground",
                         }
-                      : null;
+                      : isAwaiting
+                        ? {
+                            label: gt({ context: "thread status" })`Awaiting reply`,
+                            icon: "awaiting" as const,
+                            className: "text-success-foreground",
+                          }
+                        : null;
   const topStatus =
     status === "connecting" || status === "reconnecting" || status === "offline"
       ? {
@@ -1042,9 +1048,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     if (completedAt) useAwaitingReplyStore.getState().markHandled(threadKey, completedAt);
   };
   const dismissStatus = isWokeStatus
-    ? { label: gt("Dismiss Woke notification"), onClick: handleAcknowledgeWokeClick }
+    ? { label: gt`Dismiss Woke notification`, onClick: handleAcknowledgeWokeClick }
     : topStatus?.icon === "awaiting"
-      ? { label: gt("Mark handled"), onClick: handleMarkHandledClick }
+      ? { label: gt`Mark handled`, onClick: handleMarkHandledClick }
       : null;
   const handleContextMenu = (event: ReactMouseEvent) => {
     event.preventDefault();
@@ -1826,12 +1832,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 <span
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                    !isWoke && "group-any-hover/sidebar-row:opacity-0",
+                    !isWoke &&
+                      !(inFolder && topStatus?.icon === "awaiting") &&
+                      "group-any-hover/sidebar-row:opacity-0",
                     // Snooze and Settle are wider than the time, so they take its place instead of
                     // covering the title. Hidden, it must not take their clicks.
                     variantAction === "settle" &&
                       showSnoozeButton &&
                       !isWoke &&
+                      !(inFolder && topStatus?.icon === "awaiting") &&
                       "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
@@ -1867,6 +1876,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           <T>Dismiss Woke notification</T>
                         </>
                       }
+                    />
+                  ) : inFolder && topStatus?.icon === "awaiting" && dismissStatus ? (
+                    <SharedTooltipTrigger
+                      holdPositionOnExit
+                      render={
+                        <button
+                          type="button"
+                          aria-label={dismissStatus.label}
+                          onClick={dismissStatus.onClick}
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                            topStatus.className,
+                          )}
+                        >
+                          <TopStatusIcon icon={topStatus.icon} className="size-3" />
+                          <span role="status">{topStatus.label}</span>
+                        </button>
+                      }
+                      label={dismissStatus.label}
                     />
                   ) : inFolder && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.

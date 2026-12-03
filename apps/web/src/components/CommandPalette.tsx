@@ -1686,7 +1686,7 @@ function OpenCommandPaletteDialog(props: {
         kind: "action",
         value: "action:toggle-swarm",
         searchTerms: ["swarm", "board", "workers", "agents", "antigravity", "open", "toggle"],
-        title: activeThreadSwarmOpen ? gt("Close Swarm") : gt("Open Swarm"),
+        title: activeThreadSwarmOpen ? gt`Close Swarm` : gt`Open Swarm`,
         icon: <NetworkIcon className={ITEM_ICON_CLASS} />,
         run: async () => {
           useRightPanelStore.getState().toggle(threadRef, "swarm");
