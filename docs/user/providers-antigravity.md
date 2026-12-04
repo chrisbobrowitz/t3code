@@ -166,10 +166,9 @@ When your Antigravity runtime offers `/swarm`, send `/swarm` followed by the tas
 want multiple agents to coordinate. Antigravity spawns workers, tracks them on a
 shared board, and keeps the turn open until the workers finish or park.
 
-To inspect the live swarm on web or desktop, open the **Swarm** tab in the right panel
-from the command palette, the thread details card, or the active swarm banner. You can
-also send `/swarm board` in the composer on an existing Antigravity thread to open the
-tab directly.
+Open the **Swarm** tab on web or desktop from the right panel launcher, command
+palette, thread details card, or active swarm banner. You can also send `/swarm board`
+in the composer on an existing Antigravity thread to open the tab.
 
 The **Swarm** tab shows the coordinator plan when present, the message board with
 channel and agent filters, and the worker roster with live states. Select a worker to

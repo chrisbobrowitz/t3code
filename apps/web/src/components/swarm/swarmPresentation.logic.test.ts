@@ -1,18 +1,28 @@
+import * as DateTime from "effect/DateTime";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type {
-  AntigravitySwarmMember,
-  AntigravitySwarmMessage,
-  AntigravitySwarmPlan,
-  AntigravitySwarmSnapshot,
+import {
+  NodeId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  RunId,
+  ThreadId,
+  type AntigravitySwarmMember,
+  type AntigravitySwarmMessage,
+  type AntigravitySwarmPlan,
+  type AntigravitySwarmSnapshot,
+  type OrchestrationV2Subagent,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   collectSwarmBoardAgents,
   collectSwarmBoardChannels,
+  extractMarkdownImages,
   filterSwarmMessages,
   formatSwarmMemberSummary,
   groupSwarmPlanWorkstreams,
+  hasMultiAgentActivity,
+  hasRichMarkdownContent,
   isSwarmActive,
   isSwarmBoardSlashCommand,
   parseSwarmMessageTags,
@@ -20,6 +30,7 @@ import {
   swarmSummaryDotClass,
   swarmTurnActivitySignature,
   SWARM_MEMBER_STATE_META,
+  tokenizeSwarmMessage,
 } from "./swarmPresentation.logic";
 
 function member(
@@ -339,5 +350,92 @@ describe("swarmTurnActivitySignature", () => {
       index === withSwarmTool.length - 1 ? { ...item, status: "completed" } : item,
     ) as unknown as ThreadStructure["turnItems"];
     expect(swarmTurnActivitySignature(withCompletedTool)).not.toBe(sig2);
+  });
+});
+
+describe("rich board tokenization and artifacts", () => {
+  it("tokenizes mentions, channels, and inline code without misparsing email addresses", () => {
+    expect(
+      tokenizeSwarmMessage("Ping @web-impl in @#ui about `SwarmPanel.tsx` or dev@example.com"),
+    ).toEqual([
+      { kind: "text", offset: 0, value: "Ping " },
+      { kind: "mention", offset: 5, handle: "web-impl", raw: "@web-impl" },
+      { kind: "text", offset: 14, value: " in " },
+      { kind: "channel", offset: 18, channel: "ui", raw: "@#ui" },
+      { kind: "text", offset: 22, value: " about " },
+      { kind: "code", offset: 29, value: "SwarmPanel.tsx" },
+      { kind: "text", offset: 45, value: " or dev@example.com" },
+    ]);
+  });
+
+  it("extracts deduplicated markdown images and detects rich markdown blocks", () => {
+    expect(hasRichMarkdownContent("plain status update")).toBe(false);
+    expect(hasRichMarkdownContent("```ts\nconst x = 1;\n```")).toBe(true);
+    expect(hasRichMarkdownContent("See ![panel](/tmp/panel.png)")).toBe(true);
+
+    const extracted = extractMarkdownImages([
+      {
+        sourceId: "seq:2",
+        label: "@web #2",
+        text: 'Before ![After shot](/tmp/after.png "title") and duplicate ![Dup](/tmp/after.png)',
+      },
+      {
+        sourceId: "seq:3",
+        label: "@qa #3",
+        text: "![](/tmp/mobile.webp)",
+      },
+    ]);
+    expect(extracted).toEqual([
+      {
+        id: "seq:2:/tmp/after.png",
+        sourceId: "seq:2",
+        sourceLabel: "@web #2",
+        alt: "After shot",
+        src: "/tmp/after.png",
+        markdown: "![After shot](/tmp/after.png)",
+      },
+      {
+        id: "seq:3:/tmp/mobile.webp",
+        sourceId: "seq:3",
+        sourceLabel: "@qa #3",
+        alt: "@qa #3",
+        src: "/tmp/mobile.webp",
+        markdown: "![@qa #3](/tmp/mobile.webp)",
+      },
+    ]);
+  });
+});
+
+describe("hasMultiAgentActivity", () => {
+  const makeSubagent = (
+    id: string,
+    overrides: Partial<OrchestrationV2Subagent> = {},
+  ): OrchestrationV2Subagent => ({
+    id: NodeId.make(id),
+    threadId: ThreadId.make("thread-1"),
+    runId: RunId.make("run-1"),
+    parentNodeId: NodeId.make("node-1"),
+    origin: "app_owned",
+    createdBy: "agent",
+    driver: ProviderDriverKind.make("claudeAgent"),
+    providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+    providerThreadId: null,
+    childThreadId: ThreadId.make(`child-${id}`),
+    nativeTaskRef: null,
+    prompt: `Task ${id}`,
+    title: `Agent ${id}`,
+    model: "claude-sonnet-5-5",
+    status: "running",
+    result: null,
+    startedAt: DateTime.makeUnsafe("2026-11-23T15:00:00Z"),
+    completedAt: null,
+    updatedAt: DateTime.makeUnsafe("2026-11-23T15:01:00Z"),
+    ...overrides,
+  });
+
+  it("returns true only when two or more concrete agents are present", () => {
+    expect(hasMultiAgentActivity([])).toBe(false);
+    expect(hasMultiAgentActivity([makeSubagent("1")])).toBe(false);
+    expect(hasMultiAgentActivity([makeSubagent("1"), makeSubagent("2")])).toBe(true);
   });
 });

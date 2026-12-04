@@ -293,7 +293,9 @@ retry and the normal snooze choices.
 
 On web and desktop, use **Agents** to follow work delegated to subagents. Click
 a subagent there or on its conversation card to open it in the right panel,
-beside the thread you are in. See
+beside the thread you are in. When a thread has two or more subagents, you can
+also open **Swarm** from the right panel launcher or command palette to inspect
+their states, activity, and outputs together. See
 [Open a thread beside the one you are in](#open-a-thread-beside-the-one-you-are-in).
 On mobile, open a subagent from its conversation card or **Agents**. On iOS
 layouts with an inspector, its thread opens beside the parent. Maximize it to

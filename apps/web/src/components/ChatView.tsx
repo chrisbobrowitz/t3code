@@ -36,6 +36,7 @@ import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { swarmNowItem } from "./chat/ThreadActivityBanners";
 import { useAntigravitySwarmActivity } from "./swarm/useAntigravitySwarmActivity";
+import { hasMultiAgentActivity } from "./swarm/swarmPresentation.logic";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
@@ -80,6 +81,7 @@ import {
   type EnvironmentId,
   type MessageId,
   type ModelSelection,
+  type OrchestrationV2Subagent,
   type PreviewAnnotationPayload,
   ProviderInstanceId,
   type ServerProvider,
@@ -425,6 +427,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
 const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
 const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
+const EMPTY_SUBAGENTS: ReadonlyArray<OrchestrationV2Subagent> = [];
 const EMPTY_RUNS: ThreadStructure["runs"] = [];
 const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
 const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
@@ -3314,6 +3317,8 @@ export default function ChatView(props: ChatViewProps) {
     turnItems: serverProjection?.turnItems ?? EMPTY_TURN_ITEMS,
     isWorking,
   });
+  const activeThreadSubagents = serverProjection?.subagents ?? EMPTY_SUBAGENTS;
+  const hasMultiSubagents = isServerThread && hasMultiAgentActivity(activeThreadSubagents);
   const swarmNow =
     activeThread && activeAntigravitySwarm !== null
       ? swarmNowItem(
@@ -3436,6 +3441,10 @@ export default function ChatView(props: ChatViewProps) {
       composerRef.current?.addDroppedFolders(folders),
   );
   // Above the early return, where React Compiler can cache it for the side chat pane.
+  const openSubagentThreadStable = useStableCallback((childThreadId: ThreadId) => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().openThread(activeThreadRef, childThreadId);
+  });
   const sideChatParentPanel = {
     hostRef: scopeThreadRef(environmentId, threadId),
     openToolDiff: onOpenToolDiffStable,
@@ -3462,6 +3471,11 @@ export default function ChatView(props: ChatViewProps) {
       onSendAnnotation={sendPreviewAnnotationStable}
       onCloseSurface={closeRightPanelSurface}
       sideChatParentPanel={sideChatParentPanel}
+      swarm={{
+        isAntigravityThread: isAntigravityServerThread,
+        subagents: activeThreadSubagents,
+        onOpenSubagentThread: openSubagentThreadStable,
+      }}
       terminal={{
         launchContext: activeTerminalLaunchContext ?? null,
         keybindings,
@@ -4286,6 +4300,11 @@ export default function ChatView(props: ChatViewProps) {
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
+          onAddSwarm={
+            activeAntigravitySwarm !== null || hasMultiSubagents
+              ? openSwarmSurfaceStable
+              : undefined
+          }
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={isServerThread && diffAvailable}

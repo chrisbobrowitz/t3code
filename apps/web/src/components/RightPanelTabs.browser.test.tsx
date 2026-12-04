@@ -2,7 +2,7 @@ import "~/index.css";
 
 import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import type { RightPanelSurface } from "~/rightPanelStore";
@@ -290,5 +290,69 @@ describe("device tab rename", () => {
     await userEvent.fill(input, "日本語");
     await userEvent.keyboard("{Enter}");
     expect(onRenameDevice).toHaveBeenCalledExactlyOnceWith(DEVICE_SURFACE.id, "日本語");
+  });
+});
+
+describe("swarm surface launcher", () => {
+  it("lists Swarm below Side chat in both empty-state and + menu only when offered and triggers on W", async () => {
+    const onAddSideChat = vi.fn();
+    const onAddSwarm = vi.fn();
+    const baseProps = panel(DIFF_SURFACE).props as RightPanelTabsProps;
+
+    await using screen = await render(
+      <RightPanelTabs
+        {...baseProps}
+        surfaces={[]}
+        activeSurfaceId={null}
+        onAddSideChat={onAddSideChat}
+        sideChatAvailable
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    const emptyLauncher = screen.container.querySelector<HTMLElement>(
+      "[data-surface-launcher-keys]",
+    )!;
+    expect(emptyLauncher.dataset.surfaceLauncherKeys).not.toContain("W");
+    await expect.element(screen.getByRole("button", { name: /Swarm/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
+    await expect.element(page.getByRole("menuitem", { name: /Side chat/ })).toBeVisible();
+    await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await screen.rerender(
+      <RightPanelTabs
+        {...baseProps}
+        surfaces={[]}
+        activeSurfaceId={null}
+        onAddSideChat={onAddSideChat}
+        sideChatAvailable
+        onAddSwarm={onAddSwarm}
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    expect(emptyLauncher.dataset.surfaceLauncherKeys).toMatch(/SW$/);
+    const launcherLabels = Array.from(emptyLauncher.querySelectorAll("button"))
+      .map((button) => button.textContent?.trim() ?? "")
+      .filter((text) => text.length > 0);
+    expect(launcherLabels.slice(-2)).toEqual(["Side chatS", "SwarmW"]);
+
+    await userEvent.keyboard("w");
+    expect(onAddSwarm).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
+    await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).toBeVisible();
+    const menuLabels = Array.from(document.querySelectorAll('[role="menuitem"]')).map(
+      (item) => item.textContent?.trim() ?? "",
+    );
+    expect(menuLabels.slice(-2)).toEqual(["Side chatS", "SwarmW"]);
+
+    await userEvent.keyboard("w");
+    expect(onAddSwarm).toHaveBeenCalledTimes(2);
+    await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).not.toBeInTheDocument();
   });
 });

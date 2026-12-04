@@ -149,10 +149,12 @@ import {
   useHiddenThreadKeys,
   useEnvironmentThreadRefs,
   useProjects,
+  useQuietThreadProjection,
   useServerConfigs,
   useVisibleThreadShells,
   waitForProject,
 } from "../state/entities";
+import { hasMultiAgentActivity } from "./swarm/swarmPresentation.logic";
 import { isShownUnderParent, visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import {
   resolveThreadActionProjectRef,
@@ -733,12 +735,14 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadPreviewOpen = useRightPanelStore(
     (state) => selectActiveRightPanel(state.byThreadKey, previewPanelThreadRef) === "preview",
   );
-  const activeThreadSwarmOpen = useRightPanelStore((state) =>
+  const activeServerThreadRef =
     activeThread && !activeDraftThread
-      ? selectActiveRightPanel(
-          state.byThreadKey,
-          scopeThreadRef(activeThread.environmentId, activeThread.id),
-        ) === "swarm"
+      ? scopeThreadRef(activeThread.environmentId, activeThread.id)
+      : null;
+  const activeThreadProjection = useQuietThreadProjection(activeServerThreadRef);
+  const activeThreadSwarmOpen = useRightPanelStore((state) =>
+    activeServerThreadRef
+      ? selectActiveRightPanel(state.byThreadKey, activeServerThreadRef) === "swarm"
       : false,
   );
   const supportsThreadFind =
@@ -1560,11 +1564,23 @@ function OpenCommandPaletteDialog(props: {
       activeThreadProvider !== undefined
         ? activeThreadProvider.driver === "antigravity"
         : activeThreadProviderInstanceId === "antigravity";
-    if (isAntigravityThread) {
+    const hasMultiSubagents = hasMultiAgentActivity(
+      activeThreadProjection?.projection.subagents ?? [],
+    );
+    if (isAntigravityThread || activeThreadSwarmOpen || hasMultiSubagents) {
       actionItems.push({
         kind: "action",
         value: "action:toggle-swarm",
-        searchTerms: ["swarm", "board", "workers", "agents", "antigravity", "open", "toggle"],
+        searchTerms: [
+          "swarm",
+          "board",
+          "workers",
+          "agents",
+          "subagents",
+          "antigravity",
+          "open",
+          "toggle",
+        ],
         title: activeThreadSwarmOpen ? gt("Close Swarm") : gt("Open Swarm"),
         icon: <NetworkIcon className={ITEM_ICON_CLASS} />,
         run: async () => {

@@ -3,10 +3,12 @@ import type {
   EditorId,
   EnvironmentId,
   IssueTrackerKind,
+  OrchestrationV2Subagent,
   PreviewAnnotationPayload,
   ProjectId,
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
+  ThreadId,
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
@@ -66,6 +68,12 @@ interface RightPanelFileProps {
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
 
+interface RightPanelSwarmProps {
+  readonly isAntigravityThread: boolean;
+  readonly subagents: ReadonlyArray<OrchestrationV2Subagent>;
+  readonly onOpenSubagentThread?: ((childThreadId: ThreadId) => void) | undefined;
+}
+
 export function RightPanelSurfaceContent(props: {
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
@@ -88,6 +96,7 @@ export function RightPanelSurfaceContent(props: {
   readonly pullRequest: RightPanelPullRequestProps;
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
+  readonly swarm?: RightPanelSwarmProps | undefined;
   readonly sideChatParentPanel: SideChatParentPanel;
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
@@ -263,6 +272,10 @@ export function RightPanelSurfaceContent(props: {
             environmentId={props.environmentId}
             threadId={threadRef.threadId}
             visible={visible && props.activeSurfaceId === surface.id}
+            isAntigravityThread={props.swarm?.isAntigravityThread}
+            cwd={props.files.workspaceRoot}
+            subagents={props.swarm?.subagents}
+            onOpenSubagentThread={props.swarm?.onOpenSubagentThread}
           />
         </Suspense>
       );
