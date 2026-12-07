@@ -1,10 +1,16 @@
 import "~/index.css";
+import * as DateTime from "effect/DateTime";
 import {
   EnvironmentId,
+  NodeId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  RunId,
   ThreadId,
   type AntigravitySwarmSnapshot,
   type OrchestrationV2GetAntigravitySwarmResult,
   type OrchestrationV2GetAntigravitySwarmWorkerTranscriptResult,
+  type OrchestrationV2Subagent,
 } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -298,4 +304,91 @@ it("renders empty and spanner states without mounting the live poller", async ()
   await screen.rerender(<SwarmPanel environmentId={ENV_ID} threadId={THREAD_ID} visible />);
   await expect.element(screen.getByText("Remote swarm backend")).toBeVisible();
   expect(state.requestedAtoms.some((atom) => atom.kind === "swarm-live")).toBe(false);
+});
+
+it("renders multi-provider subagent overview, agent detail, and child thread jump without querying Antigravity", async () => {
+  using _fixture = setup(null);
+  const onOpenSubagentThread = vi.fn();
+  const subagents: readonly OrchestrationV2Subagent[] = [
+    {
+      id: NodeId.make("sub-1"),
+      threadId: THREAD_ID,
+      runId: RunId.make("run-1"),
+      parentNodeId: NodeId.make("node-1"),
+      origin: "app_owned",
+      createdBy: "agent",
+      driver: ProviderDriverKind.make("claudeAgent"),
+      providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+      providerThreadId: null,
+      childThreadId: ThreadId.make("child-thread-1"),
+      nativeTaskRef: null,
+      prompt: "Audit the API routes for error handling.",
+      title: "API Auditor",
+      model: "claude-opus-5-5",
+      status: "running",
+      progress: "Inspecting apps/server/src/ws.ts",
+      result: null,
+      startedAt: DateTime.makeUnsafe("2026-11-23T15:00:00Z"),
+      completedAt: null,
+      updatedAt: DateTime.makeUnsafe("2026-11-23T15:02:00Z"),
+    },
+    {
+      id: NodeId.make("sub-2"),
+      threadId: THREAD_ID,
+      runId: RunId.make("run-1"),
+      parentNodeId: NodeId.make("node-1"),
+      origin: "provider_native",
+      createdBy: "agent",
+      driver: ProviderDriverKind.make("codex"),
+      providerInstanceId: ProviderInstanceId.make("codex"),
+      providerThreadId: null,
+      childThreadId: null,
+      nativeTaskRef: null,
+      prompt: "Verify test coverage.",
+      title: "Test Verifier",
+      model: "gpt-6.2-sol",
+      status: "completed",
+      result: "All 28 tests passed cleanly.",
+      startedAt: DateTime.makeUnsafe("2026-11-23T15:00:00Z"),
+      completedAt: DateTime.makeUnsafe("2026-11-23T15:01:30Z"),
+      updatedAt: DateTime.makeUnsafe("2026-11-23T15:01:30Z"),
+    },
+  ];
+
+  await using screen = await render(
+    <SwarmPanel
+      environmentId={ENV_ID}
+      threadId={THREAD_ID}
+      visible
+      isAntigravityThread={false}
+      subagents={subagents}
+      onOpenSubagentThread={onOpenSubagentThread}
+    />,
+  );
+
+  // Never mounts Antigravity swarm RPCs on non-Antigravity threads.
+  expect(state.requestedAtoms).toEqual([]);
+  await expect.element(screen.getByText("API Auditor")).toBeVisible();
+  await expect.element(screen.getByText("Test Verifier")).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Agents (2)" }));
+  await userEvent.click(screen.getByRole("button", { name: "API Auditor (Running)" }));
+  await expect.element(screen.getByText("Audit the API routes for error handling.")).toBeVisible();
+  await expect.element(screen.getByText("Inspecting apps/server/src/ws.ts")).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Open thread" }));
+  expect(onOpenSubagentThread).toHaveBeenCalledExactlyOnceWith(ThreadId.make("child-thread-1"));
+
+  // Antigravity threads without a native swarm fall through to the subagents view.
+  await screen.rerender(
+    <SwarmPanel
+      environmentId={ENV_ID}
+      threadId={THREAD_ID}
+      visible
+      isAntigravityThread
+      subagents={subagents}
+      onOpenSubagentThread={onOpenSubagentThread}
+    />,
+  );
+  await expect.element(screen.getByText("API Auditor")).toBeVisible();
 });

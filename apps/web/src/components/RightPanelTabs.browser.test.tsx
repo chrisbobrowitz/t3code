@@ -229,3 +229,67 @@ describe("preview file tab context menu", () => {
     expect(keptItems.some((item) => item.id === "keep-open")).toBe(false);
   });
 });
+
+describe("swarm surface launcher", () => {
+  it("lists Swarm below Side chat in both empty-state and + menu only when offered and triggers on W", async () => {
+    const onAddSideChat = vi.fn();
+    const onAddSwarm = vi.fn();
+    const baseProps = panel(DIFF_SURFACE).props as RightPanelTabsProps;
+
+    await using screen = await render(
+      <RightPanelTabs
+        {...baseProps}
+        surfaces={[]}
+        activeSurfaceId={null}
+        onAddSideChat={onAddSideChat}
+        sideChatAvailable
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    const emptyLauncher = screen.container.querySelector<HTMLElement>(
+      "[data-surface-launcher-keys]",
+    )!;
+    expect(emptyLauncher.dataset.surfaceLauncherKeys).not.toContain("W");
+    await expect.element(screen.getByRole("button", { name: /Swarm/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
+    await expect.element(page.getByRole("menuitem", { name: /Side chat/ })).toBeVisible();
+    await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await screen.rerender(
+      <RightPanelTabs
+        {...baseProps}
+        surfaces={[]}
+        activeSurfaceId={null}
+        onAddSideChat={onAddSideChat}
+        sideChatAvailable
+        onAddSwarm={onAddSwarm}
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    expect(emptyLauncher.dataset.surfaceLauncherKeys).toMatch(/SW$/);
+    const launcherLabels = Array.from(emptyLauncher.querySelectorAll("button"))
+      .map((button) => button.textContent?.trim() ?? "")
+      .filter((text) => text.length > 0);
+    expect(launcherLabels.slice(-2)).toEqual(["Side chatS", "SwarmW"]);
+
+    await userEvent.keyboard("w");
+    expect(onAddSwarm).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
+    await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).toBeVisible();
+    const menuLabels = Array.from(document.querySelectorAll('[role="menuitem"]')).map(
+      (item) => item.textContent?.trim() ?? "",
+    );
+    expect(menuLabels.slice(-2)).toEqual(["Side chatS", "SwarmW"]);
+
+    await userEvent.keyboard("w");
+    expect(onAddSwarm).toHaveBeenCalledTimes(2);
+    await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).not.toBeInTheDocument();
+  });
+});

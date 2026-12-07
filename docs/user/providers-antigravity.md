@@ -35,6 +35,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
 - Use `/plan` for planning, `/compact` to summarize (if supported by your runtime), or `/clear` for a fresh session.
 - **Edit from here** starts a fresh Antigravity session with the kept conversation history.
 - **Native goals**: Send `/goal <objective>` when supported by your runtime. Use **Stop** to interrupt, then tell Antigravity to stop pursuing it before starting new work (`pause`/`resume`/`clear` are not supported).
+- **Native swarms**: Send `/swarm <task>` when supported by your runtime to coordinate multiple workers on a shared board. Open the **Swarm** tab (web/desktop) from the right panel launcher, command palette, thread details card, active swarm banner, or by sending `/swarm board`. The view is read-only (send instructions through the coordinator thread and use **Stop** to cancel); remote Spanner swarms show anchor status without local board messages or transcripts.
 - **Subagents**: Batched subagent activity is inspectable read-only via **Subagent work** (**Work** on mobile).
 - Antigravity creates empty `.gemini/skills` and `.agents/skills` directories in workspaces on start (untracked by Git).
 
