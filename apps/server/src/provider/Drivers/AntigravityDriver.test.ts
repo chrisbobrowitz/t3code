@@ -134,8 +134,9 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const requestLog = path.join(root, "requests.jsonl");
   const directories = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
   const profileDirectory = directories.profile;
+  const testHome = path.join(root, "home");
   // Ends with the vendor CLI folder, so the driver appends nothing whatever the host PATH holds.
-  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${baseEnv.HOME?.trim() || (yield* HostProcess.HomeDirectory)}/.local/bin`;
+  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${testHome}/.local/bin`;
 
   const agentExecutables = new Set<string>();
   const makeExecutable = Effect.fn("AntigravityDriverTest.makeExecutable")(function* (
@@ -331,8 +332,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     ...(options.usageAccess !== undefined ? { usageAccess: options.usageAccess } : {}),
     config: { ...AntigravityDriver.defaultConfig(), ...options.config },
     environment: [
-      { name: "HOME", value: path.join(root, "home") },
-      { name: "USERPROFILE", value: path.join(root, "home") },
+      { name: "HOME", value: testHome },
+      { name: "USERPROFILE", value: testHome },
       { name: "PATH", value: instancePath },
       { name: "T3_ACP_ANTIGRAVITY", value: "1" },
       { name: "T3_ACP_REQUEST_LOG_PATH", value: requestLog },
@@ -1071,6 +1072,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         expect((yield* h.readRequests).map((request) => request.method)).toEqual([
           "initialize",
           "session/new",
+          "session/set_config_option",
+          "session/set_config_option",
         ]);
 
         const requestsBeforeSession = (yield* h.readRequests).length;
@@ -1134,6 +1137,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           "initialize",
           "auth/login",
           "session/new",
+          "session/set_config_option",
+          "session/set_config_option",
         ]);
         expect(
           requests
