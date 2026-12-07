@@ -8,7 +8,9 @@ import type {
   ProviderDriverKind,
   ResolvedProviderInstanceEnvironment,
   ProviderInstanceId,
+  ProviderMcpActionResult,
   ProviderMcpLoginResult,
+  ProviderMcpServerAction,
   ProviderMcpServerStatus,
   ProviderRuntimeModeLimit,
   ServerProvider,
@@ -85,6 +87,13 @@ export interface ProviderInstance {
     server: string,
     cwd: string | undefined,
   ) => Effect.Effect<ProviderMcpLoginResult, ProviderDriverError>;
+  /** Runs a lifecycle action (`reauthenticate`, `reload`, `unload`, `remove`) on one MCP server. */
+  readonly mcpAction?: (input: {
+    readonly server: string;
+    readonly action: ProviderMcpServerAction;
+    readonly scope?: string | undefined;
+    readonly cwd?: string | undefined;
+  }) => Effect.Effect<ProviderMcpActionResult, ProviderDriverError>;
   readonly orchestrationAdapter: ProviderAdapter.ProviderAdapterV2["Service"];
   readonly textGeneration: ProviderTextGeneration;
   readonly auth?: ProviderAuthController;

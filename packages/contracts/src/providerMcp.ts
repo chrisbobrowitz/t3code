@@ -11,12 +11,21 @@ export const ProviderMcpServerState = Schema.Literals([
 ]);
 export type ProviderMcpServerState = typeof ProviderMcpServerState.Type;
 
+export const ProviderMcpServerAction = Schema.Literals([
+  "reauthenticate",
+  "reload",
+  "unload",
+  "remove",
+]);
+export type ProviderMcpServerAction = typeof ProviderMcpServerAction.Type;
+
 /** Never carries the server's config: it can hold headers and environment secrets. */
 export const ProviderMcpServerStatus = Schema.Struct({
   name: Schema.String,
   state: ProviderMcpServerState,
   scope: Schema.optional(Schema.String),
   detail: Schema.optional(Schema.String),
+  actions: Schema.optional(Schema.Array(ProviderMcpServerAction)),
 });
 export type ProviderMcpServerStatus = typeof ProviderMcpServerStatus.Type;
 
@@ -48,3 +57,18 @@ export const ProviderMcpLoginResult = Schema.Struct({
   authorizationUrl: Schema.NullOr(Schema.String),
 });
 export type ProviderMcpLoginResult = typeof ProviderMcpLoginResult.Type;
+
+export const ProviderMcpActionInput = Schema.Struct({
+  instanceId: ProviderInstanceId,
+  server: Schema.String,
+  action: ProviderMcpServerAction,
+  scope: Schema.optional(Schema.String),
+  cwd: Schema.optional(Schema.String),
+});
+export type ProviderMcpActionInput = typeof ProviderMcpActionInput.Type;
+
+/** `authorizationUrl` is set when `reauthenticate` requires browser sign-in; null otherwise. */
+export const ProviderMcpActionResult = Schema.Struct({
+  authorizationUrl: Schema.NullOr(Schema.String),
+});
+export type ProviderMcpActionResult = typeof ProviderMcpActionResult.Type;

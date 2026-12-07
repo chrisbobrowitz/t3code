@@ -3591,6 +3591,43 @@ export const layerWsRpc = (
             ),
           );
         }),
+        [WS_METHODS.providerMcpAction]: Effect.fnUntraced(function* (input) {
+          const instance = yield* providerInstances.getInstance(input.instanceId);
+          if (instance === undefined || !instance.enabled || instance.mcpAction === undefined) {
+            return yield* new ProviderSetupError({
+              instanceId: input.instanceId,
+              operation: "mcp-action",
+              detail: !instance
+                ? "Provider instance not found."
+                : !instance.enabled
+                  ? "This provider is disabled."
+                  : "T3 Code cannot manage this provider's MCP servers. Use the provider's own CLI.",
+            });
+          }
+          return yield* instance
+            .mcpAction({
+              server: input.server,
+              action: input.action,
+              ...(input.scope === undefined ? {} : { scope: input.scope }),
+              ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
+            })
+            .pipe(
+              Effect.tapError((error) =>
+                Effect.logWarning("provider MCP action failed", {
+                  action: input.action,
+                  cause: error,
+                }),
+              ),
+              Effect.mapError(
+                (error) =>
+                  new ProviderSetupError({
+                    instanceId: input.instanceId,
+                    operation: "mcp-action",
+                    detail: redactProviderFailureText(error.detail),
+                  }),
+              ),
+            );
+        }),
         [WS_METHODS.providerAuthStart]: (input) => providerAuth.start(input, currentSessionId),
         [WS_METHODS.providerAuthRespond]: (input) =>
           Effect.annotateCurrentSpan({ instanceId: input.instanceId }).pipe(

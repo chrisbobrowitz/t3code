@@ -10,6 +10,8 @@ import * as Schema from "effect/Schema";
 import {
   buildClaudeCapabilitiesProbeQueryOptions,
   probeClaudeWorkspaceSnapshot,
+  spawnClaudeProbeThroughEnv,
+  toClaudeProviderMcpServerStatus,
 } from "./ClaudeProvider.ts";
 
 vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
@@ -98,3 +100,51 @@ it.effect("keeps slash commands whose argument hint Claude Code sends as an arra
     assert.strictEqual(snapshot.slashCommandsPending, false);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
+
+it("toClaudeProviderMcpServerStatus restricts remove and reauthenticate to scopes and transports that support them", () => {
+  assert.deepEqual(
+    toClaudeProviderMcpServerStatus({
+      name: "vice",
+      status: "needs-auth",
+      scope: "user",
+      config: { type: "http", url: "https://vice.example/mcp" },
+    }).actions,
+    ["reauthenticate", "reload", "unload", "remove"],
+  );
+  assert.deepEqual(
+    toClaudeProviderMcpServerStatus({
+      name: "claude.ai Figma",
+      status: "connected",
+      scope: "claudeai",
+      config: { type: "claudeai-proxy", url: "https://figma.example", id: "figma" },
+    }).actions,
+    ["reauthenticate", "reload", "unload"],
+  );
+  assert.deepEqual(
+    toClaudeProviderMcpServerStatus({
+      name: "plugin:web-search:web-search",
+      status: "connected",
+      scope: "dynamic",
+      config: { type: "stdio", command: "node" },
+    }).actions,
+    ["reload", "unload"],
+  );
+  assert.deepEqual(
+    toClaudeProviderMcpServerStatus({
+      name: "disabled-local",
+      status: "disabled",
+      scope: "local",
+      config: { type: "http", url: "https://local.example/mcp" },
+    }).actions,
+    ["reload", "remove"],
+  );
+  assert.deepEqual(
+    toClaudeProviderMcpServerStatus({
+      name: "corp",
+      status: "connected",
+      scope: "managed",
+      config: { type: "http", url: "https://corp.example/mcp" },
+    }).actions,
+    ["reauthenticate", "reload"],
+  );
+});

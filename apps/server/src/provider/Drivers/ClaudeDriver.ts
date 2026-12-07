@@ -37,7 +37,10 @@ import {
   makePendingClaudeProvider,
   probeClaudeCapabilities,
   probeClaudeMcpStatus,
+  reloadClaudeMcpServer,
+  removeClaudeMcpServer,
   startClaudeMcpLogin,
+  toggleClaudeMcpServer,
   probeClaudeWorkspaceSnapshot,
   type ClaudeCapabilitiesProbe,
 } from "../ClaudeProvider.ts";
@@ -555,10 +558,14 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     const instanceScope = yield* Effect.scope;
     // Startup aborts Claude on any failure; once it returns, nothing may interrupt before
     // `finish` owns the process.
-    const mcpLogin = (server: string, cwd: string | undefined) =>
+    const runMcpLogin = (
+      server: string,
+      cwd: string | undefined,
+      options?: { readonly clearAuthFirst?: boolean },
+    ) =>
       Effect.uninterruptibleMask((restore) =>
         restore(
-          startClaudeMcpLogin(effectiveConfig, processEnv, cwd ?? homeDirectory, server),
+          startClaudeMcpLogin(effectiveConfig, processEnv, cwd ?? homeDirectory, server, options),
         ).pipe(
           Effect.tap(({ finish }) =>
             finish.pipe(
@@ -566,6 +573,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
               Effect.ignore,
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               Effect.provideService(Path.Path, path),
+              Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
               Effect.forkIn(instanceScope),
             ),
           ),
@@ -575,16 +583,86 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Effect.mapError(
           (cause) =>
             new ProviderDriverError({
               driver: DRIVER_KIND,
               instanceId,
-              detail: `Claude could not start sign-in to '${server}'.`,
+              detail: options?.clearAuthFirst
+                ? `Claude could not reauthenticate '${server}'.`
+                : `Claude could not start sign-in to '${server}'.`,
               cause,
             }),
         ),
       );
+    const mcpLogin = (server: string, cwd: string | undefined) => runMcpLogin(server, cwd);
+
+    const mcpAction: NonNullable<ProviderInstance["mcpAction"]> = (input) => {
+      const targetCwd = input.cwd ?? homeDirectory;
+      switch (input.action) {
+        case "reauthenticate":
+          return runMcpLogin(input.server, input.cwd, { clearAuthFirst: true });
+        case "reload":
+          return reloadClaudeMcpServer(effectiveConfig, processEnv, targetCwd, input.server).pipe(
+            Effect.as({ authorizationUrl: null }),
+            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            Effect.provideService(Path.Path, path),
+            Effect.mapError(
+              (cause) =>
+                new ProviderDriverError({
+                  driver: DRIVER_KIND,
+                  instanceId,
+                  detail: `Claude could not reload '${input.server}'.`,
+                  cause,
+                }),
+            ),
+          );
+        case "unload":
+          return toggleClaudeMcpServer(
+            effectiveConfig,
+            processEnv,
+            targetCwd,
+            input.server,
+            false,
+          ).pipe(
+            Effect.as({ authorizationUrl: null }),
+            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            Effect.provideService(Path.Path, path),
+            Effect.mapError(
+              (cause) =>
+                new ProviderDriverError({
+                  driver: DRIVER_KIND,
+                  instanceId,
+                  detail: `Claude could not unload '${input.server}'.`,
+                  cause,
+                }),
+            ),
+          );
+        case "remove":
+          return removeClaudeMcpServer(
+            effectiveConfig,
+            processEnv,
+            targetCwd,
+            input.server,
+            input.scope,
+          ).pipe(
+            Effect.as({ authorizationUrl: null }),
+            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            Effect.provideService(Path.Path, path),
+            Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+            Effect.mapError(
+              (cause) =>
+                new ProviderDriverError({
+                  driver: DRIVER_KIND,
+                  instanceId,
+                  detail: `Claude could not remove '${input.server}'.`,
+                  cause,
+                }),
+            ),
+          );
+      }
+    };
 
     return {
       instanceId,
@@ -631,6 +709,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       consumeResetCredit,
       mcpStatus,
       mcpLogin,
+      mcpAction,
       auth,
     } satisfies ProviderInstance;
   }),

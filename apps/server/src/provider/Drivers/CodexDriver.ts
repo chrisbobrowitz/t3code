@@ -9,7 +9,6 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as Signature from "effect/crypto/Signature";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
-import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -42,10 +41,15 @@ import {
   makePendingCodexProvider,
   makeCodexSkillsProbe,
   probeCodexUsageLimits,
+  runCodexCliCommand,
   withCodexAppServerClient,
 } from "../CodexProvider.ts";
 import { resolveCodexLaunchArgs } from "../codexLaunchArgs.ts";
-import { toCodexProviderMcpServerStatus } from "../codexMcpStatus.ts";
+import {
+  codexMcpEnabledKeyPath,
+  extractCodexMcpServerConfigMeta,
+  toCodexProviderMcpServerStatus,
+} from "../codexMcpStatus.ts";
 import {
   watchDirectoryEntry,
   watchDirectoryReplacements,
@@ -512,13 +516,24 @@ export const CodexDriver: ProviderDriver<
       "CodexDriver.mcpStatus",
     )(
       function* (cwd: string | undefined) {
+        const targetCwd = cwd ?? homeDirectory;
         const { client } = yield* withCodexAppServerClient({
           binaryPath: effectiveConfig.binaryPath,
           homePath: effectiveConfig.homePath,
           launchArgs: resolveCodexLaunchArgs(effectiveConfig.launchArgs, processEnv),
-          cwd: cwd ?? homeDirectory,
+          cwd: targetCwd,
           environment: processEnv,
         });
+        const configMeta = yield* client
+          .request("config/read", { includeLayers: false, cwd: targetCwd })
+          .pipe(
+            Effect.map((response) =>
+              extractCodexMcpServerConfigMeta(response, (...segments) =>
+                pathService.join(...segments),
+              ),
+            ),
+            Effect.orElseSucceed(() => new Map()),
+          );
         const servers: Array<ProviderMcpServerStatus> = [];
         let cursor: string | null | undefined;
         do {
@@ -526,7 +541,11 @@ export const CodexDriver: ProviderDriver<
             detail: "toolsAndAuthOnly",
             ...(cursor ? { cursor } : {}),
           });
-          servers.push(...page.data.map(toCodexProviderMcpServerStatus));
+          servers.push(
+            ...page.data.map((entry) =>
+              toCodexProviderMcpServerStatus(entry, configMeta.get(entry.name)),
+            ),
+          );
           cursor = page.nextCursor;
         } while (cursor);
         return servers;
@@ -611,6 +630,134 @@ export const CodexDriver: ProviderDriver<
         ),
     );
 
+    const mcpAction: NonNullable<ProviderInstance["mcpAction"]> = Effect.fn(
+      "CodexDriver.mcpAction",
+    )(function* (input) {
+      const targetCwd = input.cwd ?? homeDirectory;
+      switch (input.action) {
+        case "reauthenticate": {
+          yield* runCodexCliCommand({
+            binaryPath: effectiveConfig.binaryPath,
+            homePath: effectiveConfig.homePath,
+            cwd: targetCwd,
+            args: ["mcp", "logout", "--", input.server],
+            environment: processEnv,
+          }).pipe(
+            Effect.timeout("15 seconds"),
+            Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+            Effect.ignore,
+          );
+          return yield* mcpLogin(input.server, input.cwd);
+        }
+        case "remove": {
+          if (input.scope !== undefined) {
+            return yield* new ProviderDriverError({
+              driver: DRIVER_KIND,
+              instanceId,
+              detail: `MCP server '${input.server}' is provided by plugin '${input.scope}' and cannot be removed here.`,
+            });
+          }
+          const output = yield* runCodexCliCommand({
+            binaryPath: effectiveConfig.binaryPath,
+            homePath: effectiveConfig.homePath,
+            cwd: targetCwd,
+            args: ["mcp", "remove", "--", input.server],
+            environment: processEnv,
+          }).pipe(
+            Effect.timeout("15 seconds"),
+            Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+            Effect.mapError(
+              (cause) =>
+                new ProviderDriverError({
+                  driver: DRIVER_KIND,
+                  instanceId,
+                  detail: `Codex could not remove '${input.server}'.`,
+                  cause,
+                }),
+            ),
+          );
+          if (output.code !== 0) {
+            return yield* new ProviderDriverError({
+              driver: DRIVER_KIND,
+              instanceId,
+              detail:
+                output.stderr.trim() ||
+                output.stdout.trim() ||
+                `Codex could not remove '${input.server}'.`,
+            });
+          }
+          return { authorizationUrl: null };
+        }
+        case "unload":
+        case "reload": {
+          const isProviderDriverError = Schema.is(ProviderDriverError);
+          return yield* Effect.gen(function* () {
+            const { client } = yield* withCodexAppServerClient({
+              binaryPath: effectiveConfig.binaryPath,
+              homePath: effectiveConfig.homePath,
+              launchArgs: resolveCodexLaunchArgs(effectiveConfig.launchArgs, processEnv),
+              cwd: targetCwd,
+              environment: processEnv,
+            });
+            const configRead = yield* client.request("config/read", {
+              includeLayers: false,
+              cwd: targetCwd,
+            });
+            const serverMeta = extractCodexMcpServerConfigMeta(configRead, (...segments) =>
+              pathService.join(...segments),
+            ).get(input.server);
+            if (input.action === "unload") {
+              if (
+                serverMeta === undefined ||
+                (serverMeta.layerType !== "user" && serverMeta.layerType !== "project")
+              ) {
+                return yield* new ProviderDriverError({
+                  driver: DRIVER_KIND,
+                  instanceId,
+                  detail: `MCP server '${input.server}' is not defined in a writable Codex config file.`,
+                });
+              }
+              yield* client.request("config/value/write", {
+                keyPath: codexMcpEnabledKeyPath(input.server),
+                value: false,
+                mergeStrategy: "upsert",
+                ...(serverMeta.filePath === undefined ? {} : { filePath: serverMeta.filePath }),
+              });
+            } else if (
+              serverMeta?.disabled &&
+              (serverMeta.layerType === "user" || serverMeta.layerType === "project")
+            ) {
+              yield* client.request("config/value/write", {
+                keyPath: codexMcpEnabledKeyPath(input.server),
+                value: true,
+                mergeStrategy: "upsert",
+                ...(serverMeta.filePath === undefined ? {} : { filePath: serverMeta.filePath }),
+              });
+            }
+            yield* client.request("config/mcpServer/reload", undefined);
+            return { authorizationUrl: null };
+          }).pipe(
+            Effect.scoped,
+            Effect.timeout(resolveProviderProbeTimeoutMs("codex", 20_000, processEnv)),
+            Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+            Effect.mapError((cause) =>
+              isProviderDriverError(cause)
+                ? cause
+                : new ProviderDriverError({
+                    driver: DRIVER_KIND,
+                    instanceId,
+                    detail:
+                      input.action === "unload"
+                        ? `Codex could not unload '${input.server}'.`
+                        : `Codex could not reload '${input.server}'.`,
+                    cause,
+                  }),
+            ),
+          );
+        }
+      }
+    });
+
     return {
       instanceId,
       driverKind: DRIVER_KIND,
@@ -623,6 +770,7 @@ export const CodexDriver: ProviderDriver<
       consumeResetCredit,
       mcpStatus,
       mcpLogin,
+      mcpAction,
       auth,
       orchestrationAdapter,
       textGeneration,

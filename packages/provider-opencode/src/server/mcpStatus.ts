@@ -1,4 +1,8 @@
-import type { ProviderMcpServerState, ProviderMcpServerStatus } from "@t3tools/contracts";
+import type {
+  ProviderMcpServerAction,
+  ProviderMcpServerState,
+  ProviderMcpServerStatus,
+} from "@t3tools/contracts";
 
 /** OpenCode 1.x and 2.x both report `{ status, error? }` per server. */
 export interface OpenCodeMcpStatus {
@@ -18,12 +22,31 @@ const OPENCODE_MCP_STATE: Record<string, ProviderMcpServerState> = {
 /** Drops the per-thread `t3-code` servers T3 Code adds itself. */
 export function toProviderMcpServerStatuses(
   servers: ReadonlyArray<readonly [name: string, status: OpenCodeMcpStatus]>,
+  options?: {
+    readonly canRemove?: boolean;
+    readonly reauthenticateServers?: ReadonlySet<string>;
+  },
 ): ReadonlyArray<ProviderMcpServerStatus> {
   return servers
     .filter(([name]) => !name.startsWith("t3-code"))
-    .map(([name, { status, error }]) => ({
-      name,
-      state: OPENCODE_MCP_STATE[status] ?? "failed",
-      ...(error ? { detail: error } : {}),
-    }));
+    .map(([name, { status, error }]) => {
+      const state = OPENCODE_MCP_STATE[status] ?? "failed";
+      const actions: Array<ProviderMcpServerAction> = [];
+      if (state !== "disabled" && options?.reauthenticateServers?.has(name)) {
+        actions.push("reauthenticate");
+      }
+      actions.push("reload");
+      if (state !== "disabled") {
+        actions.push("unload");
+      }
+      if (options?.canRemove) {
+        actions.push("remove");
+      }
+      return {
+        name,
+        state,
+        ...(error ? { detail: error } : {}),
+        actions,
+      };
+    });
 }

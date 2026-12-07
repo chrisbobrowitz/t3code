@@ -92,7 +92,7 @@ import {
   AntigravityProbeIncompatibility,
   makeAntigravityProvider,
 } from "../AntigravityProvider.ts";
-import { readAntigravityMcpStatus } from "../antigravityMcpStatus.ts";
+import { mutateAntigravityMcpConfig, readAntigravityMcpStatus } from "../antigravityMcpStatus.ts";
 import { makeAntigravityUsageProbe } from "../antigravityUsageLimits.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
@@ -1284,6 +1284,26 @@ export const AntigravityDriver: ProviderDriver<
         readAntigravityMcpStatus({ profileDirectory, userHome }).pipe(
           Effect.provideService(FileSystem.FileSystem, fileSystem),
           Effect.provideService(Path.Path, path),
+        ),
+      mcpAction: (input) =>
+        mutateAntigravityMcpConfig({
+          profileDirectory,
+          ...(userHome === undefined ? {} : { userHome }),
+          server: input.server,
+          action: input.action,
+        }).pipe(
+          Effect.as({ authorizationUrl: null }),
+          Effect.provideService(FileSystem.FileSystem, fileSystem),
+          Effect.provideService(Path.Path, path),
+          Effect.mapError(
+            (cause) =>
+              new ProviderDriverError({
+                driver: DRIVER,
+                instanceId,
+                detail: cause.detail,
+                cause,
+              }),
+          ),
         ),
     } satisfies ProviderInstance;
   }),

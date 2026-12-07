@@ -830,6 +830,30 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
 });
 
 // Old CLIs can exit before initialize reports the version needed for compatibility advice.
+export const runCodexCliCommand = Effect.fn("runCodexCliCommand")(function* (input: {
+  readonly binaryPath: string;
+  readonly homePath?: string | undefined;
+  readonly cwd: string;
+  readonly args: ReadonlyArray<string>;
+  readonly environment?: NodeJS.ProcessEnv | undefined;
+}) {
+  const environment = yield* codexProcessEnvironment(input);
+  const spawnCommand = yield* resolveSpawnCommand(input.binaryPath, input.args, {
+    env: environment,
+    extendEnv: true,
+  });
+  return yield* spawnAndCollect(
+    input.binaryPath,
+    ChildProcess.make(spawnCommand.command, spawnCommand.args, {
+      cwd: input.cwd,
+      env: environment,
+      extendEnv: true,
+      forceKillAfter: CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER,
+      shell: spawnCommand.shell,
+    }),
+  );
+});
+
 const probeCodexCliVersion = Effect.fn("probeCodexCliVersion")(
   function* (input: {
     readonly binaryPath: string;

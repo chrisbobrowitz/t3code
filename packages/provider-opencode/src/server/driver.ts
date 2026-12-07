@@ -733,29 +733,28 @@ export const OpenCodeDriver: ProviderDriver<
 
     // From the home directory no project config applies, so only user-level servers show.
     const homeDirectory = yield* HostProcess.HomeDirectory;
-    const readOpenCodeV1McpStatus = (mcpDirectory: string) =>
+    const withOpenCodeV1McpClient = <A, E>(
+      mcpDirectory: string,
+      fn: (
+        client: ReturnType<typeof openCodeRuntime.createOpenCodeSdkClient>,
+      ) => Effect.Effect<A, E>,
+    ) =>
       Effect.scoped(
         Effect.gen(function* () {
           const password = effectiveConfig.serverPassword
             ? { serverPassword: effectiveConfig.serverPassword }
             : {};
-          const read = (baseUrl: string, serverPassword: string | undefined) =>
-            OpenCodeRuntime.runOpenCodeSdk("mcp.status", (signal) =>
-              openCodeRuntime
-                .createOpenCodeSdkClient({
-                  baseUrl,
-                  directory: mcpDirectory,
-                  ...(serverPassword !== undefined ? { serverPassword } : {}),
-                })
-                .mcp.status(undefined, { signal, throwOnError: true }),
-            ).pipe(
-              Effect.map((response) =>
-                toProviderMcpServerStatuses(Object.entries(response.data ?? {})),
-              ),
+          const runWith = (baseUrl: string, serverPassword: string | undefined) =>
+            fn(
+              openCodeRuntime.createOpenCodeSdkClient({
+                baseUrl,
+                directory: mcpDirectory,
+                ...(serverPassword !== undefined ? { serverPassword } : {}),
+              }),
             );
           if (effectiveConfig.serverUrl.trim().length === 0) {
             return yield* serverOwner.withServer((server) =>
-              read(server.url, server.serverPassword),
+              runWith(server.url, server.serverPassword),
             );
           }
           const server = yield* openCodeRuntime.connectToOpenCodeServer({
@@ -765,18 +764,36 @@ export const OpenCodeDriver: ProviderDriver<
             ...password,
             environment: processEnv,
           });
-          return yield* read(server.url, effectiveConfig.serverPassword || undefined);
+          return yield* runWith(server.url, effectiveConfig.serverPassword || undefined);
         }),
+      );
+    const readOpenCodeV1McpStatus = (mcpDirectory: string) =>
+      withOpenCodeV1McpClient(mcpDirectory, (client) =>
+        OpenCodeRuntime.runOpenCodeSdk("mcp.status", (signal) =>
+          client.mcp.status(undefined, { signal, throwOnError: true }),
+        ).pipe(
+          Effect.map((response) =>
+            toProviderMcpServerStatuses(Object.entries(response.data ?? {})),
+          ),
+        ),
       );
     const readOpenCodeV2McpStatus = (mcpDirectory: string) =>
       openCode2Server.withConnection(({ client, external }) =>
-        client.mcp
-          .list(external ? undefined : { location: { directory: mcpDirectory } })
-          .pipe(
-            Effect.map((list) =>
-              toProviderMcpServerStatuses(list.data.map((server) => [server.name, server.status])),
+        client.mcp.list(external ? undefined : { location: { directory: mcpDirectory } }).pipe(
+          Effect.map((list) =>
+            toProviderMcpServerStatuses(
+              list.data.map((server) => [server.name, server.status]),
+              {
+                canRemove: true,
+                reauthenticateServers: new Set(
+                  list.data
+                    .filter((server) => server.integrationID !== undefined)
+                    .map((server) => server.name),
+                ),
+              },
             ),
           ),
+        ),
       );
     const mcpStatus = (cwd: string | undefined) =>
       byOpenCodeRuntime(runtimeProbe.get, {
@@ -885,6 +902,102 @@ export const OpenCodeDriver: ProviderDriver<
             }),
         ),
       );
+    const isOpenCodeMcpLoginError = Schema.is(OpenCodeMcpLoginError);
+    const mapOpenCodeMcpActionError = (action: string, server: string) =>
+      Effect.mapError((cause: unknown) =>
+        isOpenCodeMcpLoginError(cause)
+          ? cause
+          : new OpenCodeMcpLoginError({
+              detail: `OpenCode could not ${action} '${server}'.`,
+              cause,
+            }),
+      );
+    const runOpenCodeV1McpAction = (
+      input: Parameters<NonNullable<ProviderInstance["mcpAction"]>>[0],
+      directory: string,
+    ) => {
+      switch (input.action) {
+        case "reload":
+          return withOpenCodeV1McpClient(directory, (client) =>
+            OpenCodeRuntime.runOpenCodeSdk("mcp.connect", (signal) =>
+              client.mcp.connect({ name: input.server }, { signal, throwOnError: true }),
+            ),
+          ).pipe(
+            Effect.as({ authorizationUrl: null as string | null }),
+            mapOpenCodeMcpActionError(input.action, input.server),
+          );
+        case "unload":
+          return withOpenCodeV1McpClient(directory, (client) =>
+            OpenCodeRuntime.runOpenCodeSdk("mcp.disconnect", (signal) =>
+              client.mcp.disconnect({ name: input.server }, { signal, throwOnError: true }),
+            ),
+          ).pipe(
+            Effect.as({ authorizationUrl: null as string | null }),
+            mapOpenCodeMcpActionError(input.action, input.server),
+          );
+        case "reauthenticate":
+          return Effect.fail(
+            new OpenCodeMcpLoginError({
+              detail: `Reauthenticate from a terminal with \`opencode mcp auth ${input.server}\`.`,
+            }),
+          );
+        case "remove":
+          return Effect.fail(
+            new OpenCodeMcpLoginError({
+              detail: "OpenCode 1.x does not support removing MCP servers from T3 Code.",
+            }),
+          );
+      }
+    };
+    const runOpenCodeV2McpAction = (
+      input: Parameters<NonNullable<ProviderInstance["mcpAction"]>>[0],
+      directory: string,
+    ) => {
+      const action = input.action;
+      if (action === "reauthenticate") {
+        return startOpenCodeV2McpLogin(input.server, directory).pipe(
+          Effect.map(({ authorizationUrl }) => ({
+            authorizationUrl: authorizationUrl as string | null,
+          })),
+        );
+      }
+      return openCode2Server
+        .withConnection(({ client, external }) => {
+          const location = external ? {} : { location: { directory } };
+          switch (action) {
+            case "reload":
+              return client.mcp.connect({ server: input.server, ...location });
+            case "unload":
+              return client.mcp.disconnect({ server: input.server, ...location });
+            case "remove":
+              return client.mcp.remove({ server: input.server, ...location });
+          }
+        })
+        .pipe(
+          Effect.as({ authorizationUrl: null as string | null }),
+          mapOpenCodeMcpActionError(action, input.server),
+        );
+    };
+    const mcpAction: NonNullable<ProviderInstance["mcpAction"]> = (input) => {
+      const directory = input.cwd ?? homeDirectory;
+      return byOpenCodeRuntime(runtimeProbe.get, {
+        v1: runOpenCodeV1McpAction(input, directory),
+        v2: runOpenCodeV2McpAction(input, directory),
+      }).pipe(
+        Effect.timeout(resolveProviderProbeTimeoutMs("opencode", 45_000, processEnv)),
+        Effect.mapError(
+          (cause) =>
+            new ProviderDriverError({
+              driver: DRIVER_KIND,
+              instanceId,
+              detail: isOpenCodeMcpLoginError(cause)
+                ? cause.detail
+                : `OpenCode could not ${input.action} '${input.server}'.`,
+              cause,
+            }),
+        ),
+      );
+    };
 
     const serverUrl = effectiveConfig.serverUrl.trim();
     const afterUpdate =
@@ -1116,6 +1229,7 @@ export const OpenCodeDriver: ProviderDriver<
       textGeneration,
       mcpStatus,
       mcpLogin,
+      mcpAction,
     } satisfies ProviderInstance;
   }),
 };

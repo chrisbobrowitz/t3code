@@ -2,6 +2,7 @@ import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/sna
 import {
   type ClaudeSettings,
   type ModelCapabilities,
+  type ProviderMcpServerAction,
   type ProviderMcpServerState,
   type ProviderMcpServerStatus,
   type ServerProvider,
@@ -631,24 +632,50 @@ const CLAUDE_MCP_STATE: Record<McpServerStatus["status"], ProviderMcpServerState
   disabled: "disabled",
 };
 
-function toProviderMcpServerStatus(server: McpServerStatus): ProviderMcpServerStatus {
+const CLAUDE_REMOVABLE_MCP_SCOPES = new Set(["user", "project", "local"]);
+const CLAUDE_NON_TOGGLEABLE_MCP_SCOPES = new Set(["managed", "enterprise"]);
+const CLAUDE_NON_OAUTH_MCP_TYPES = new Set(["stdio", "sdk"]);
+
+export function toClaudeProviderMcpServerStatus(server: McpServerStatus): ProviderMcpServerStatus {
+  const state = CLAUDE_MCP_STATE[server.status] ?? "failed";
+  const actions: Array<ProviderMcpServerAction> = [];
+  if (
+    state !== "disabled" &&
+    (server.config?.type === undefined || !CLAUDE_NON_OAUTH_MCP_TYPES.has(server.config.type))
+  ) {
+    actions.push("reauthenticate");
+  }
+  actions.push("reload");
+  if (
+    state !== "disabled" &&
+    (server.scope === undefined || !CLAUDE_NON_TOGGLEABLE_MCP_SCOPES.has(server.scope))
+  ) {
+    actions.push("unload");
+  }
+  if (server.scope !== undefined && CLAUDE_REMOVABLE_MCP_SCOPES.has(server.scope)) {
+    actions.push("remove");
+  }
   return {
     name: server.name,
-    state: CLAUDE_MCP_STATE[server.status] ?? "failed",
+    state,
     ...(server.scope ? { scope: server.scope } : {}),
     ...(server.error ? { detail: server.error } : {}),
+    actions,
   };
 }
 
 // MCP servers connect after initialization, and slow stdio servers can take several seconds.
 const MCP_STATUS_POLLS = 20;
 const MCP_STATUS_POLL_INTERVAL = "500 millis";
+// `toggleMcpServer` persists `disabledMcpServers` asynchronously; give the CLI a beat before abort.
+const MCP_TOGGLE_PERSIST_GRACE = "350 millis";
 
-// `mcpAuthenticate` exists at runtime but is missing from the SDK's `Query` type.
+// `mcpAuthenticate` and `mcpClearAuth` exist at runtime but are missing from the SDK's `Query` type.
 type ClaudeMcpAuthQuery = {
   readonly mcpAuthenticate?: (
     serverName: string,
   ) => Promise<{ readonly authUrl?: string; readonly requiresUserAction?: boolean } | undefined>;
+  readonly mcpClearAuth?: (serverName: string) => Promise<unknown>;
 };
 
 /** Starts Claude with the user's MCP servers loaded and waits for initialization. */
@@ -728,7 +755,7 @@ export const probeClaudeMcpStatus = (
   return Effect.gen(function* () {
     const { settle } = yield* startClaudeMcpQuery(claudeSettings, environment, cwd, abort);
     const servers = yield* settle(() => true);
-    return servers.map(toProviderMcpServerStatus);
+    return servers.map(toClaudeProviderMcpServerStatus);
   }).pipe(
     Effect.timeout(
       resolveProviderProbeTimeoutMs("claude", CAPABILITIES_PROBE_TIMEOUT_MS, environment),
@@ -749,17 +776,33 @@ export const startClaudeMcpLogin = (
   environment: NodeJS.ProcessEnv,
   cwd: string,
   serverName: string,
+  options?: { readonly clearAuthFirst?: boolean },
 ) => {
   const abort = new AbortController();
   return Effect.gen(function* () {
     const { q, read, settle } = yield* startClaudeMcpQuery(claudeSettings, environment, cwd, abort);
     yield* settle((server) => server.name === serverName);
-    const { mcpAuthenticate } = q as ClaudeMcpAuthQuery;
+    const { mcpAuthenticate, mcpClearAuth } = q as ClaudeMcpAuthQuery;
     if (!mcpAuthenticate) {
       return yield* new ClaudeCapabilitiesProbeSdkError({
         operation: "mcpStatus",
         cause: new Error("This Claude Code version cannot sign in to MCP servers from T3 Code."),
       });
+    }
+    if (options?.clearAuthFirst) {
+      if (mcpClearAuth) {
+        yield* Effect.tryPromise({
+          try: () => mcpClearAuth.call(q, serverName),
+          catch: (cause) => new ClaudeCapabilitiesProbeSdkError({ operation: "mcpStatus", cause }),
+        }).pipe(Effect.timeout(DEFAULT_TIMEOUT_MS), Effect.ignore);
+      } else {
+        yield* runClaudeCommand(
+          claudeSettings,
+          ["mcp", "logout", "--", serverName],
+          environment,
+          cwd,
+        ).pipe(Effect.ignore);
+      }
     }
     const response = yield* Effect.tryPromise({
       try: () => mcpAuthenticate.call(q, serverName),
@@ -781,6 +824,100 @@ export const startClaudeMcpLogin = (
     Effect.onError(() => abortEffect(abort)),
   );
 };
+
+/** Enables or disables one MCP server in Claude Code's config for `cwd`. */
+export const toggleClaudeMcpServer = (
+  claudeSettings: ClaudeSettings,
+  environment: NodeJS.ProcessEnv,
+  cwd: string,
+  serverName: string,
+  enabled: boolean,
+) => {
+  const abort = new AbortController();
+  return Effect.gen(function* () {
+    const { q, settle } = yield* startClaudeMcpQuery(claudeSettings, environment, cwd, abort);
+    yield* settle((server) => server.name === serverName);
+    yield* Effect.tryPromise({
+      try: () => q.toggleMcpServer(serverName, enabled),
+      catch: (cause) => new ClaudeCapabilitiesProbeSdkError({ operation: "mcpStatus", cause }),
+    }).pipe(Effect.timeout(DEFAULT_TIMEOUT_MS));
+    if (enabled) {
+      yield* settle((server) => server.name === serverName);
+    }
+    yield* Effect.sleep(MCP_TOGGLE_PERSIST_GRACE);
+  }).pipe(
+    Effect.timeout(
+      resolveProviderProbeTimeoutMs("claude", CAPABILITIES_PROBE_TIMEOUT_MS, environment),
+    ),
+    Effect.ensuring(abortEffect(abort)),
+  );
+};
+
+/** Re-enables a disabled MCP server, or reconnects an active one. */
+export const reloadClaudeMcpServer = (
+  claudeSettings: ClaudeSettings,
+  environment: NodeJS.ProcessEnv,
+  cwd: string,
+  serverName: string,
+) => {
+  const abort = new AbortController();
+  return Effect.gen(function* () {
+    const { q, settle } = yield* startClaudeMcpQuery(claudeSettings, environment, cwd, abort);
+    const servers = yield* settle((server) => server.name === serverName);
+    const target = servers.find((server) => server.name === serverName);
+    if (target?.status === "disabled") {
+      yield* Effect.tryPromise({
+        try: () => q.toggleMcpServer(serverName, true),
+        catch: (cause) => new ClaudeCapabilitiesProbeSdkError({ operation: "mcpStatus", cause }),
+      }).pipe(Effect.timeout(DEFAULT_TIMEOUT_MS));
+      yield* settle((server) => server.name === serverName);
+      yield* Effect.sleep(MCP_TOGGLE_PERSIST_GRACE);
+      return;
+    }
+    yield* Effect.tryPromise({
+      try: () => q.reconnectMcpServer(serverName),
+      catch: (cause) => new ClaudeCapabilitiesProbeSdkError({ operation: "mcpStatus", cause }),
+    }).pipe(Effect.timeout(DEFAULT_TIMEOUT_MS));
+    yield* settle((server) => server.name === serverName);
+  }).pipe(
+    Effect.timeout(
+      resolveProviderProbeTimeoutMs("claude", CAPABILITIES_PROBE_TIMEOUT_MS, environment),
+    ),
+    Effect.ensuring(abortEffect(abort)),
+  );
+};
+
+/** Removes a user-, project-, or local-scoped MCP server via `claude mcp remove`. */
+export const removeClaudeMcpServer = Effect.fn("ClaudeProvider.removeMcpServer")(function* (
+  claudeSettings: ClaudeSettings,
+  environment: NodeJS.ProcessEnv,
+  cwd: string,
+  serverName: string,
+  scope?: string,
+) {
+  if (scope !== undefined && !CLAUDE_REMOVABLE_MCP_SCOPES.has(scope)) {
+    return yield* new ClaudeCapabilitiesProbeSdkError({
+      operation: "mcpStatus",
+      cause: new Error(
+        `MCP server '${serverName}' is managed by '${scope}' and cannot be removed here.`,
+      ),
+    });
+  }
+  const args = [
+    "mcp",
+    "remove",
+    ...(scope !== undefined ? ["--scope", scope] : []),
+    "--",
+    serverName,
+  ];
+  const output = yield* runClaudeCommand(claudeSettings, args, environment, cwd);
+  if (output.code !== 0) {
+    return yield* new ClaudeCapabilitiesProbeSdkError({
+      operation: "mcpStatus",
+      cause: new Error(output.stderr.trim() || output.stdout.trim() || `Exit code ${output.code}`),
+    });
+  }
+});
 
 const runClaudeCommand = Effect.fn("runClaudeCommand")(function* (
   claudeSettings: ClaudeSettings,
