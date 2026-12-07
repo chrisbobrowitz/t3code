@@ -128,6 +128,7 @@ import * as CommandOutputHub from "../src/orchestration-v2/CommandOutputHub.ts";
 import * as EventSink from "../src/orchestration-v2/EventSink.ts";
 import * as EventStore from "../src/orchestration-v2/EventStore.ts";
 import * as OrchestrationHttp from "../src/orchestration-v2/http.ts";
+import * as AntigravitySwarmQuery from "../src/orchestration-v2/AntigravitySwarmQuery.ts";
 import * as NativeChildWorkQuery from "../src/orchestration-v2/NativeChildWorkQuery.ts";
 import * as Orchestrator from "../src/orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../src/orchestration-v2/ProjectStore.ts";
@@ -1330,6 +1331,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
           supported: true,
         }),
         Layer.mock(CheckpointDiffQuery.CheckpointDiffQuery)({}),
+        Layer.mock(AntigravitySwarmQuery.AntigravitySwarmQuery)({}),
         Layer.mock(NativeChildWorkQuery.NativeChildWorkQuery)({}),
         Layer.mock(CodexInstallation.CodexInstallation)({ managedDirectory: "/unused" }),
         Layer.mock(DeviceService.DeviceService)({}),

@@ -10,7 +10,6 @@ import * as Schema from "effect/Schema";
 import {
   buildClaudeCapabilitiesProbeQueryOptions,
   probeClaudeWorkspaceSnapshot,
-  spawnClaudeProbeThroughEnv,
   toClaudeProviderMcpServerStatus,
 } from "./ClaudeProvider.ts";
 

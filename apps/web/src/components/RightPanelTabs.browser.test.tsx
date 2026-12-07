@@ -282,14 +282,21 @@ describe("swarm surface launcher", () => {
     expect(onAddSwarm).toHaveBeenCalledTimes(1);
 
     await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
+    const menu = page.getByRole("menu");
+    await expect.element(menu).toBeVisible();
     await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).toBeVisible();
+    await vi.waitFor(() => {
+      expect(menu.element().contains(document.activeElement)).toBe(true);
+    });
     const menuLabels = Array.from(document.querySelectorAll('[role="menuitem"]')).map(
       (item) => item.textContent?.trim() ?? "",
     );
     expect(menuLabels.slice(-2)).toEqual(["Side chatS", "SwarmW"]);
 
     await userEvent.keyboard("w");
-    expect(onAddSwarm).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => {
+      expect(onAddSwarm).toHaveBeenCalledTimes(2);
+    });
     await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).not.toBeInTheDocument();
   });
 });

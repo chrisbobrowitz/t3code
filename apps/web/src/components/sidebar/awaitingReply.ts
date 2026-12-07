@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type { ThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+
 import { resolveStorage } from "../../lib/storage";
 import type { SidebarThreadSummary } from "../../types";
-import type { SidebarThreadStatus } from "../Sidebar.logic";
 
 const MAX_HANDLED = 500;
 
@@ -12,7 +13,7 @@ const MAX_HANDLED = 500;
  * Handled marks are per device and keyed by the run's completion time, so the next turn shows again.
  */
 export function isAwaitingReply(input: {
-  readonly status: SidebarThreadStatus;
+  readonly status: ThreadListStatus;
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly isSettled: boolean;
