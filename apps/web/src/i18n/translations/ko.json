@@ -17305,12 +17305,12 @@
   ],
   "b534d4cd528ede39": "모델 기본 설정과 사용자 지정 모델은 선택한 환경에 저장되며 연결된 기기 간에 공유됩니다.",
   "227c96cb79e856b2": "User-level servers this provider loads, and whether each needs you to sign in. Projects can add more.",
-  "431701ba330caeaf": [
+  "413cf42eeb810444": [
     [
       "count",
       "plural",
       {
-        "one": "1 server",
+        "one": [["count"], " server"],
         "other": [["count"], " servers"]
       }
     ]

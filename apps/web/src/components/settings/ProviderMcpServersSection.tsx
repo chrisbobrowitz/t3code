@@ -41,7 +41,7 @@ export function ProviderMcpServersSection(props: {
         description={gt`User-level servers this provider loads, and whether each needs you to sign in. Projects can add more.`}
         status={
           serverCount > 0
-            ? gt`${plural({ count: serverCount }, { one: part`1 server`, other: part`${{ count: serverCount }} servers` })}`
+            ? gt`${plural({ count: serverCount }, { one: part`${{ count: serverCount }} server`, other: part`${{ count: serverCount }} servers` })}`
             : undefined
         }
         control={

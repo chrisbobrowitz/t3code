@@ -18175,12 +18175,12 @@
   ],
   "b534d4cd528ede39": "Modellinställningar och anpassade modeller sparas i den valda miljön och delas mellan anslutna enheter.",
   "227c96cb79e856b2": "User-level servers this provider loads, and whether each needs you to sign in. Projects can add more.",
-  "431701ba330caeaf": [
+  "413cf42eeb810444": [
     [
       "count",
       "plural",
       {
-        "one": "1 server",
+        "one": [["count"], " server"],
         "other": [["count"], " servers"]
       }
     ]

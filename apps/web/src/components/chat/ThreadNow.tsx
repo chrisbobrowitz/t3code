@@ -90,17 +90,20 @@ export function ThreadSyncStatus({ phase }: { readonly phase: ThreadSyncPhase })
 export function ThreadNow({
   attention,
   work,
+  swarm = null,
   goal,
 }: {
   /** Something that needs you elsewhere, such as a subagent's question. */
   readonly attention: ThreadNowItem | null;
   readonly work: ThreadNowItem | null;
+  readonly swarm?: ThreadNowItem | null;
   readonly goal: ThreadNowItem | null;
 }): ReactNode {
   return (
     <>
       {attention ? <ThreadNowLine item={attention} announce /> : null}
       {work ? <ThreadNowLine item={work} /> : null}
+      {swarm ? <ThreadNowLine item={swarm} /> : null}
       {goal ? <ThreadNowLine item={goal} /> : null}
     </>
   );
