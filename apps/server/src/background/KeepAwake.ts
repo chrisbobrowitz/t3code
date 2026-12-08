@@ -57,9 +57,10 @@ function inhibitorCommand(
   }
   switch (platform) {
     case "darwin":
+      // -d also holds the display on, which keeps the idle screensaver and its lock from starting.
       return {
         command: "sh",
-        args: ["-c", 'echo && exec caffeinate -i -w "$0"', String(serverPid)],
+        args: ["-c", 'echo && exec caffeinate -di -w "$0"', String(serverPid)],
         stdin: "ignore",
       };
     case "linux":
