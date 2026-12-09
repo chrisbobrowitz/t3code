@@ -49,8 +49,6 @@ import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 import { cn } from "../../lib/utils";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import { ThreadMcpServersPanel } from "./ThreadMcpServersPanel";
-import { ThreadSwarmPanel } from "../swarm/ThreadSwarmPanel";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
@@ -132,14 +130,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const folderIsRepo = props.isGitRepo && taskFolder?.projectIsWorktree !== false;
   // A No project thread's folder sits inside the shared scratch root, so it must never get git.
   // Until the config and project load, a No project thread looks like any other folder.
-  const isAntigravityThread =
-    props.isServerThread &&
-    props.usage.providerInstanceId != null &&
-    Array.isArray(props.usage.providers) &&
-    props.usage.providers.some(
-      (provider) =>
-        provider.instanceId === props.usage.providerInstanceId && provider.driver === "antigravity",
-    );
   const offersGit =
     props.gitCwd !== null &&
     serverConfig !== undefined &&
@@ -214,7 +204,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
             (visible.gitActions || (visible.changes && folderIsRepo)),
           // Also for a project that tracks nothing: a thread can change a submodule.
-          repositories: offersGit && density !== "essential" && visible.gitActions,
+          repositories: offersGit && density !== "essential" && visible.repositories,
         };
         const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
           environment: show.environment ? (
