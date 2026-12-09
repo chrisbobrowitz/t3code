@@ -2439,7 +2439,7 @@ export function MaintenanceSettingsPanel() {
           serverScoped
           settingKeys={["keepAwakeWhileAgentsWork"]}
           {...setting("keep-awake-while-agents-work")}
-          description={gt`Stop the computer from going to sleep while agents are working, and let it sleep once they finish. Closing a laptop lid still puts it to sleep.`}
+          description={gt`Keep the computer awake and prevent automatic screen lock while agents are working, using native OS power assertions. Locking the screen manually lets the display turn off while agents keep running. Closing a laptop lid still puts it to sleep.`}
           resetAction={
             settings.keepAwakeWhileAgentsWork !==
             DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork ? (

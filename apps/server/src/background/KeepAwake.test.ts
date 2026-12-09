@@ -18,6 +18,178 @@ describe("KeepAwake hold rules", () => {
     expect(KeepAwake.clearsAgentsHold({ auto: true, hold: "agents" }, true)).toBe(false);
     expect(KeepAwake.clearsAgentsHold({ auto: true, hold: "on" }, false)).toBe(false);
   });
+
+  it("holds display while unlocked, steps down to system when manually locked, and drops when unwanted", () => {
+    expect(
+      KeepAwake.desiredHoldMode({
+        settings: { auto: false, hold: "on" },
+        busy: false,
+        screenLocked: false,
+      }),
+    ).toBe("display");
+    expect(
+      KeepAwake.desiredHoldMode({
+        settings: { auto: true, hold: "off" },
+        busy: true,
+        screenLocked: false,
+      }),
+    ).toBe("display");
+    expect(
+      KeepAwake.desiredHoldMode({
+        settings: { auto: true, hold: "off" },
+        busy: true,
+        screenLocked: true,
+      }),
+    ).toBe("system");
+    expect(
+      KeepAwake.desiredHoldMode({
+        settings: { auto: false, hold: "on" },
+        busy: false,
+        screenLocked: true,
+      }),
+    ).toBe("system");
+    expect(
+      KeepAwake.desiredHoldMode({
+        settings: { auto: true, hold: "off" },
+        busy: false,
+        screenLocked: false,
+      }),
+    ).toBe("none");
+  });
+
+  it("releases immediately on explicit opt-out or screen lock, and uses grace when an agent finishes unlocked", () => {
+    const manualOn: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: false, hold: "on" },
+      busy: false,
+      screenLocked: false,
+    };
+    const manualOff: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: false, hold: "off" },
+      busy: false,
+      screenLocked: false,
+    };
+    expect(KeepAwake.releasesImmediately(manualOn, manualOff)).toBe(true);
+
+    const autoBusy: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: true, hold: "off" },
+      busy: true,
+      screenLocked: false,
+    };
+    const autoIdle: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: true, hold: "off" },
+      busy: false,
+      screenLocked: false,
+    };
+    const autoDisabledWhileBusy: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: false, hold: "off" },
+      busy: true,
+      screenLocked: false,
+    };
+    const autoIdleLocked: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: true, hold: "off" },
+      busy: false,
+      screenLocked: true,
+    };
+    expect(KeepAwake.releasesImmediately(autoBusy, autoIdle)).toBe(false);
+    expect(KeepAwake.releasesImmediately(autoBusy, autoDisabledWhileBusy)).toBe(true);
+    expect(KeepAwake.releasesImmediately(autoIdle, manualOff)).toBe(true);
+    expect(KeepAwake.releasesImmediately(autoIdle, autoIdleLocked)).toBe(true);
+
+    // Server self-clearing an `agents` hold after busy -> false preserves release grace,
+    // whereas explicitly canceling `agents` while busy releases immediately.
+    const agentsBusy: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: false, hold: "agents" },
+      busy: true,
+      screenLocked: false,
+    };
+    const agentsIdle: KeepAwake.KeepAwakeSnapshot = {
+      settings: { auto: false, hold: "agents" },
+      busy: false,
+      screenLocked: false,
+    };
+    expect(KeepAwake.releasesImmediately(agentsBusy, agentsIdle)).toBe(false);
+    expect(KeepAwake.releasesImmediately(agentsIdle, manualOff)).toBe(false);
+    expect(KeepAwake.releasesImmediately(agentsBusy, autoDisabledWhileBusy)).toBe(true);
+  });
+});
+
+describe("KeepAwake.inhibitorCommand", () => {
+  it("uses native zero-polling display+system assertions for display mode and system-only for locked screens", () => {
+    const macDisplay = KeepAwake.inhibitorCommand("darwin", 4242, false, {}, "display");
+    expect(macDisplay).toEqual({
+      command: "sh",
+      args: ["-c", 'echo && exec caffeinate -di -w "$0"', "4242"],
+      stdin: "ignore",
+    });
+
+    const macSystem = KeepAwake.inhibitorCommand("darwin", 4242, false, {}, "system");
+    expect(macSystem).toEqual({
+      command: "sh",
+      args: ["-c", 'echo && exec caffeinate -i -w "$0"', "4242"],
+      stdin: "ignore",
+    });
+
+    const linuxDisplay = KeepAwake.inhibitorCommand("linux", 4242, false, {}, "display");
+    expect(linuxDisplay?.args[0]).toBe("--what=sleep:idle");
+
+    const linuxSystem = KeepAwake.inhibitorCommand("linux", 4242, false, {}, "system");
+    expect(linuxSystem?.args[0]).toBe("--what=sleep");
+
+    const winDisplay = KeepAwake.inhibitorCommand("win32", 4242, false, {}, "display");
+    expect(winDisplay?.args.join(" ")).toContain("2147483651");
+
+    const winSystem = KeepAwake.inhibitorCommand("win32", 4242, false, {}, "system");
+    expect(winSystem?.args.join(" ")).toContain("2147483649");
+
+    const wslDisplay = KeepAwake.inhibitorCommand("linux", 4242, true, {}, "display");
+    expect(wslDisplay?.command).toBe("powershell.exe");
+    expect(wslDisplay?.args.join(" ")).toContain("2147483651");
+  });
+});
+
+describe("KeepAwake.holdWhileMode", () => {
+  it.effect(
+    "switches display <-> system on lock/unlock and releases immediately on manual opt-out",
+    () =>
+      Effect.gen(function* () {
+        const targets = yield* Queue.unbounded<KeepAwake.KeepAwakeTarget>();
+        const transitions = yield* Queue.unbounded<string>();
+        const hold = (mode: KeepAwake.ActiveKeepAwakeHoldMode) =>
+          Effect.acquireRelease(Queue.offer(transitions, `held:${mode}`), () =>
+            Queue.offer(transitions, `released:${mode}`),
+          ).pipe(Effect.andThen(Effect.never), Effect.scoped);
+        yield* KeepAwake.holdWhileMode(Stream.fromQueue(targets), hold, "60 seconds").pipe(
+          Effect.forkScoped,
+        );
+
+        yield* Queue.offer(targets, { mode: "display", immediateRelease: false });
+        expect(yield* Queue.take(transitions)).toBe("held:display");
+
+        // Screen locked while holding -> steps down to system-only immediately.
+        yield* Queue.offer(targets, { mode: "system", immediateRelease: false });
+        expect(yield* Queue.take(transitions)).toBe("released:display");
+        expect(yield* Queue.take(transitions)).toBe("held:system");
+
+        // Screen unlocked -> restores display+system hold immediately.
+        yield* Queue.offer(targets, { mode: "display", immediateRelease: false });
+        expect(yield* Queue.take(transitions)).toBe("released:system");
+        expect(yield* Queue.take(transitions)).toBe("held:display");
+
+        // Explicit opt-out releases immediately without waiting the 60s grace.
+        yield* Queue.offer(targets, { mode: "none", immediateRelease: true });
+        expect(yield* Queue.take(transitions)).toBe("released:display");
+        expect(yield* Queue.size(transitions)).toBe(0);
+
+        // Re-acquire, then enter grace release, then cancel grace via immediate opt-out.
+        yield* Queue.offer(targets, { mode: "display", immediateRelease: false });
+        expect(yield* Queue.take(transitions)).toBe("held:display");
+        yield* Queue.offer(targets, { mode: "none", immediateRelease: false });
+        yield* TestClock.adjust("10 seconds");
+        expect(yield* Queue.size(transitions)).toBe(0);
+        yield* Queue.offer(targets, { mode: "none", immediateRelease: true });
+        expect(yield* Queue.take(transitions)).toBe("released:display");
+      }),
+  );
 });
 
 describe("KeepAwake.holdWhileWanted", () => {

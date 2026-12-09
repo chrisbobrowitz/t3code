@@ -189,6 +189,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "swarm");
   };
   const openSwarmSurfaceStable = useStableCallback(openSwarmSurface);
+  const openEgmSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().open(activeThreadRef, "egm");
+  };
+  const openEgmSurfaceStable = useStableCallback(openEgmSurface);
   const openFileSurface = (relativePath: string, tabMode?: FileTabMode) => {
     if (!activeThreadRef || !activeProject) return;
     useRightPanelStore.getState().openFile(activeThreadRef, relativePath, undefined, tabMode);
@@ -387,6 +392,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     openSwarmSurfaceStable,
+    openEgmSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,
     toggleThreadPanelStable,

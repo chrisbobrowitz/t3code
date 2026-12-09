@@ -300,3 +300,32 @@ describe("swarm surface launcher", () => {
     await expect.element(page.getByRole("menuitem", { name: /Swarm/ })).not.toBeInTheDocument();
   });
 });
+
+describe("egm surface launcher", () => {
+  it("lists EGM in empty-state and + menu when offered and triggers on G", async () => {
+    const onAddEgm = vi.fn();
+    const baseProps = panel(DIFF_SURFACE).props as RightPanelTabsProps;
+
+    await using screen = await render(
+      <RightPanelTabs {...baseProps} surfaces={[]} activeSurfaceId={null} onAddEgm={onAddEgm}>
+        {null}
+      </RightPanelTabs>,
+    );
+
+    const emptyLauncher = screen.container.querySelector<HTMLElement>(
+      "[data-surface-launcher-keys]",
+    )!;
+    expect(emptyLauncher.dataset.surfaceLauncherKeys).toContain("G");
+    await expect.element(screen.getByRole("button", { name: /EGM/ })).toBeVisible();
+
+    await userEvent.keyboard("g");
+    expect(onAddEgm).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
+    await expect.element(page.getByRole("menuitem", { name: /EGM/ })).toBeVisible();
+    await userEvent.keyboard("g");
+    await vi.waitFor(() => {
+      expect(onAddEgm).toHaveBeenCalledTimes(2);
+    });
+  });
+});

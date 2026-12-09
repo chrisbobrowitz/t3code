@@ -2729,6 +2729,7 @@ export default function ChatView(props: ChatViewProps) {
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     openSwarmSurfaceStable,
+    openEgmSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,
     toggleThreadPanelStable,
@@ -3789,6 +3790,9 @@ export default function ChatView(props: ChatViewProps) {
         subagents: activeThreadSubagents,
         onOpenSubagentThread: openSubagentThreadStable,
       }}
+      egm={{
+        selectedProviderDriver: selectedProvider,
+      }}
       terminal={{
         launchContext: activeTerminalLaunchContext ?? null,
         keybindings,
@@ -4664,6 +4668,9 @@ export default function ChatView(props: ChatViewProps) {
             activeAntigravitySwarm !== null || hasMultiSubagents
               ? openSwarmSurfaceStable
               : undefined
+          }
+          onAddEgm={
+            activeProject !== null && activeThreadRef !== null ? openEgmSurfaceStable : undefined
           }
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}

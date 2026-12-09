@@ -62,6 +62,7 @@ import {
   MessagesSquare,
   NetworkIcon,
   Plus,
+  ScaleIcon,
   TerminalSquare,
   Volume2Icon,
   VolumeOffIcon,
@@ -187,6 +188,8 @@ export interface RightPanelTabsProps {
   onAddSideChat?: (() => void) | undefined;
   /** Present when the selected thread has an Antigravity swarm or multiple subagents. */
   onAddSwarm?: (() => void) | undefined;
+  /** Present when a project thread can open the native Elephant-Goldfish Model panel. */
+  onAddEgm?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -377,6 +380,8 @@ function RightPanelEmptyState(props: {
   onAddSideChat?: (() => void) | undefined;
   /** Present when the selected thread has an Antigravity swarm or multiple subagents. */
   onAddSwarm?: (() => void) | undefined;
+  /** Present when a project thread can open the native Elephant-Goldfish Model panel. */
+  onAddEgm?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -474,6 +479,19 @@ function RightPanelEmptyState(props: {
             available: true,
             disabledReason: undefined,
             onClick: props.onAddSwarm,
+          },
+        ]
+      : []),
+    ...(props.onAddEgm
+      ? [
+          {
+            label: msg("EGM"),
+            description: msg("Design with an elephant, review with fresh goldfish agents."),
+            icon: ScaleIcon,
+            shortcut: "G",
+            available: true,
+            disabledReason: undefined,
+            onClick: props.onAddEgm,
           },
         ]
       : []),
@@ -682,6 +700,8 @@ function surfaceTitle(
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
     case "swarm":
       return resolve(msg("Swarm"));
+    case "egm":
+      return resolve(msg("EGM"));
     case "thread":
       // Until the thread's own title loads.
       return resolve(msg("Thread"));
@@ -785,6 +805,10 @@ function SurfaceIcon({
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
+    case "swarm":
+      return <NetworkIcon className="size-3 shrink-0" />;
+    case "egm":
+      return <ScaleIcon className="size-3 shrink-0" />;
     case "device":
       return surface.target?.platform === "ios" ? (
         <AppleIcon className="size-3 shrink-0" />
@@ -1414,6 +1438,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...(props.onAddEgm
+      ? [
+          {
+            label: msg("EGM"),
+            icon: ScaleIcon,
+            shortcut: "G",
+            available: true,
+            disabledReason: undefined,
+            onClick: props.onAddEgm,
+          },
+        ]
+      : []),
   ] as const;
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
@@ -1932,6 +1968,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddDevice={props.onAddDevice}
             onAddSideChat={props.onAddSideChat}
             onAddSwarm={props.onAddSwarm}
+            onAddEgm={props.onAddEgm}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
             diffAvailable={props.diffAvailable}

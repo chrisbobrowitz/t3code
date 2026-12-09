@@ -42,10 +42,10 @@ export function KeepAwakeCup() {
   if (!available) return null;
   const label =
     hold === "on"
-      ? gt`Keeping this computer awake. Click to let it sleep.`
+      ? gt`Keeping this computer awake and preventing automatic screen lock. Click to let it sleep.`
       : hold === "agents"
-        ? gt`Keeping this computer awake until agents finish. Click to let it sleep.`
-        : gt`Keep this computer awake. Right-click to keep it awake until agents finish.`;
+        ? gt`Keeping this computer awake and preventing automatic screen lock until agents finish. Click to let it sleep.`
+        : gt`Keep this computer awake and prevent automatic screen lock. Right-click to keep it awake until agents finish.`;
   const onContextMenu = (event: MouseEvent) => {
     event.preventDefault();
     press("right");

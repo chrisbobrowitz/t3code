@@ -482,6 +482,9 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           path.join(userGemini, "config", "mcp_config.json"),
           JSON.stringify({ mcpServers: { slack: { command: "npx" } } }),
         );
+        yield* fs.makeDirectory(path.join(userGemini, "config", "plugins", "egm"), {
+          recursive: true,
+        });
         // Replace a 0-byte placeholder written by agy while preserving any non-empty profile file.
         yield* fs.makeDirectory(path.join(profileDirectory, "config"), { recursive: true });
         yield* fs.writeFileString(path.join(profileDirectory, "config", "mcp_config.json"), "");
@@ -498,6 +501,9 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         );
         expect(yield* fs.readLink(path.join(profileDirectory, "config", "mcp_config.json"))).toBe(
           path.join(userGemini, "config", "mcp_config.json"),
+        );
+        expect(yield* fs.readLink(path.join(profileDirectory, "config", "plugins"))).toBe(
+          path.join(userGemini, "config", "plugins"),
         );
 
         // Repeat prepare preserves the existing symlink cleanly.

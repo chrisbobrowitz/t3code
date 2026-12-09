@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -11,10 +12,11 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import type { KeepAwakeHold } from "@t3tools/contracts";
+import type { DesktopHostTelemetrySnapshot, KeepAwakeHold } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
+import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 import { windowsPowerShellPath } from "@t3tools/shared/windowsSystem";
 import { forkParked } from "../serverActivation.ts";
 import * as Settings from "../serverSettings.ts";
@@ -22,18 +24,30 @@ import * as Settings from "../serverSettings.ts";
 // Bridges gaps between back-to-back runs, so a long-idle machine does not sleep mid-queue.
 const RELEASE_GRACE = Duration.seconds(60);
 
-// ES_CONTINUOUS | ES_SYSTEM_REQUIRED, held by the calling thread until the script ends.
-const WINDOWS_HOLD_SCRIPT = `$t = Add-Type -Name Power -Namespace T3 -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void]$t::SetThreadExecutionState([uint32]2147483649); [Console]::Out.WriteLine()`;
+export type KeepAwakeHoldMode = "none" | "system" | "display";
+export type ActiveKeepAwakeHoldMode = Exclude<KeepAwakeHoldMode, "none">;
+
+// ES_CONTINUOUS (0x80000000) | ES_SYSTEM_REQUIRED (0x00000001) [| ES_DISPLAY_REQUIRED (0x00000002)],
+// held by the calling thread until the script ends.
+const WINDOWS_SYSTEM_EXECUTION_FLAGS = 2147483649;
+const WINDOWS_DISPLAY_EXECUTION_FLAGS = 2147483651;
+
+function windowsHoldScript(mode: ActiveKeepAwakeHoldMode): string {
+  const flags =
+    mode === "display" ? WINDOWS_DISPLAY_EXECUTION_FLAGS : WINDOWS_SYSTEM_EXECUTION_FLAGS;
+  return `$t = Add-Type -Name Power -Namespace T3 -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void]$t::SetThreadExecutionState([uint32]${flags}); [Console]::Out.WriteLine()`;
+}
 
 /**
- * Each command writes a line to stdout once it holds its inhibitor, holds it until it exits, and
- * exits on its own if the server dies.
+ * Writes a line to stdout once held, holds until exit, and exits if the server dies.
+ * `"display"` blocks sleep + idle lock via kernel assertions; `"system"` lets locked displays sleep.
  */
-function inhibitorCommand(
+export function inhibitorCommand(
   platform: NodeJS.Platform,
   serverPid: number,
   isWsl: boolean,
   env: NodeJS.ProcessEnv,
+  mode: ActiveKeepAwakeHoldMode = "display",
 ):
   | {
       readonly command: string;
@@ -50,7 +64,7 @@ function inhibitorCommand(
         "-NoProfile",
         "-NonInteractive",
         "-Command",
-        `${WINDOWS_HOLD_SCRIPT}; [void][Console]::In.ReadToEnd()`,
+        `${windowsHoldScript(mode)}; [void][Console]::In.ReadToEnd()`,
       ],
       stdin: "pipe",
     };
@@ -59,14 +73,23 @@ function inhibitorCommand(
     case "darwin":
       return {
         command: "sh",
-        args: ["-c", 'echo && exec caffeinate -i -w "$0"', String(serverPid)],
+        args: [
+          "-c",
+          // -di holds PreventUserIdleDisplaySleep + PreventUserIdleSystemSleep (blocking idle
+          // display sleep, screensaver, and automatic lock screen with zero polling). -i alone
+          // keeps the system awake while allowing an already-locked display to turn off.
+          mode === "display"
+            ? 'echo && exec caffeinate -di -w "$0"'
+            : 'echo && exec caffeinate -i -w "$0"',
+          String(serverPid),
+        ],
         stdin: "ignore",
       };
     case "linux":
       return {
         command: "systemd-inhibit",
         args: [
-          "--what=sleep",
+          mode === "display" ? "--what=sleep:idle" : "--what=sleep",
           "--who=T3 Code",
           "--why=Agents are working",
           "--mode=block",
@@ -85,7 +108,7 @@ function inhibitorCommand(
           "-NoProfile",
           "-NonInteractive",
           "-Command",
-          `${WINDOWS_HOLD_SCRIPT}; Wait-Process -Id ${serverPid}`,
+          `${windowsHoldScript(mode)}; Wait-Process -Id ${serverPid}`,
         ],
         stdin: "ignore",
       };
@@ -93,6 +116,37 @@ function inhibitorCommand(
       return undefined;
   }
 }
+
+export interface KeepAwakeTarget {
+  readonly mode: KeepAwakeHoldMode;
+  /** True when transitioning to `"none"` should release immediately without `RELEASE_GRACE`. */
+  readonly immediateRelease: boolean;
+}
+
+/**
+ * Holds the OS inhibitor matching the active mode (`"display"` or `"system"`), switching
+ * immediately between active modes, releasing immediately when `immediateRelease` is true, and
+ * waiting `grace` on non-immediate releases to bridge short gaps between back-to-back runs.
+ */
+export const holdWhileMode = <E, R>(
+  targets: Stream.Stream<KeepAwakeTarget, E, R>,
+  hold: (mode: ActiveKeepAwakeHoldMode) => Effect.Effect<void>,
+  grace: Duration.Input = RELEASE_GRACE,
+) =>
+  targets.pipe(
+    Stream.changesWith(
+      (previous, next) =>
+        previous.mode === next.mode && previous.immediateRelease === next.immediateRelease,
+    ),
+    Stream.switchMap((target) =>
+      target.mode !== "none" || target.immediateRelease
+        ? Stream.succeed(target.mode)
+        : Stream.fromEffect(Effect.as(Effect.sleep(grace), "none" as const)),
+    ),
+    Stream.changes,
+    Stream.switchMap((mode) => (mode === "none" ? Stream.empty : Stream.fromEffect(hold(mode)))),
+    Stream.runDrain,
+  );
 
 /**
  * Runs `hold` while `wanted` is true and for `grace` after it turns false; a true inside the
@@ -103,23 +157,59 @@ export const holdWhileWanted = <E, R>(
   hold: Effect.Effect<void>,
   grace: Duration.Input = RELEASE_GRACE,
 ) =>
-  wanted.pipe(
-    Stream.changes,
-    Stream.switchMap((on) =>
-      on ? Stream.succeed(true) : Stream.fromEffect(Effect.as(Effect.sleep(grace), false)),
+  holdWhileMode(
+    wanted.pipe(
+      Stream.map((on): KeepAwakeTarget => ({
+        mode: on ? "display" : "none",
+        immediateRelease: false,
+      })),
     ),
-    Stream.changes,
-    Stream.switchMap((on) => (on ? Stream.fromEffect(hold) : Stream.empty)),
-    Stream.runDrain,
+    () => hold,
+    grace,
   );
 
-interface KeepAwakeSettings {
+export interface KeepAwakeSettings {
   readonly auto: boolean;
   readonly hold: KeepAwakeHold;
 }
 
+export interface KeepAwakeSnapshot {
+  readonly settings: KeepAwakeSettings;
+  readonly busy: boolean;
+  readonly screenLocked: boolean;
+}
+
 export const wantsHold = ({ auto, hold }: KeepAwakeSettings, busy: boolean): boolean =>
   hold === "on" || (busy && (auto || hold === "agents"));
+
+/**
+ * Keeps both system and display awake (preventing idle screensaver and lock screen) whenever a
+ * hold is active and the screen is unlocked. If the user manually locks the screen while a hold is
+ * active, steps down to `"system"` so the display backlight can turn off and save battery while
+ * agents keep running.
+ */
+export const desiredHoldMode = (snapshot: KeepAwakeSnapshot): KeepAwakeHoldMode => {
+  if (!wantsHold(snapshot.settings, snapshot.busy)) return "none";
+  return snapshot.screenLocked ? "system" : "display";
+};
+
+/**
+ * Releases immediately (0ms) instead of waiting `RELEASE_GRACE` when the user explicitly turns
+ * Keep Awake off or locks the screen while idle, avoiding unnecessary display-on battery drain.
+ */
+export const releasesImmediately = (
+  previous: KeepAwakeSnapshot | undefined,
+  next: KeepAwakeSnapshot,
+): boolean => {
+  if (desiredHoldMode(next) !== "none") return false;
+  if (previous === undefined) return true;
+  if (next.screenLocked) return true;
+  const turnedManualOff = previous.settings.hold === "on" && next.settings.hold === "off";
+  const canceledAgentsWhileBusy =
+    previous.settings.hold === "agents" && next.settings.hold === "off" && next.busy;
+  const disabledAuto = previous.settings.auto && !next.settings.auto;
+  return turnedManualOff || canceledAgentsWhileBusy || disabledAuto;
+};
 
 /** An `agents` hold ends itself once no run is active, so the setting reads `off` again. */
 export const clearsAgentsHold = ({ hold }: KeepAwakeSettings, busy: boolean): boolean =>
@@ -160,12 +250,36 @@ export const layer = Layer.effectDiscard(
         Effect.map((release) => release.toLowerCase().includes("microsoft")),
         Effect.orElseSucceed(() => false),
       ));
-    const command = inhibitorCommand(platform, process.pid, isWsl, yield* HostProcess.Environment);
-    if (command === undefined) return;
+    const env = yield* HostProcess.Environment;
+    const displayCommand = inhibitorCommand(platform, process.pid, isWsl, env, "display");
+    const systemCommand = inhibitorCommand(platform, process.pid, isWsl, env, "system");
+    if (displayCommand === undefined || systemCommand === undefined) return;
     const settings = yield* Settings.ServerSettingsService;
     const events = yield* OrchestrationEventStore.OrchestrationEventStore;
     const sql = yield* SqlClient.SqlClient;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const desktopTelemetry = yield* Effect.serviceOption(
+      DesktopTelemetryReceiver.DesktopTelemetryReceiver,
+    );
+
+    const isSnapshotLocked = (snapshot: DesktopHostTelemetrySnapshot): boolean =>
+      !snapshot.power.stale && snapshot.power.locked === "true";
+
+    const screenLocked: Stream.Stream<boolean> = Option.isSome(desktopTelemetry)
+      ? yield* desktopTelemetry.value.subscribe.pipe(
+          Effect.map(({ latest, changes }) =>
+            Stream.concat(
+              Stream.succeed(
+                Option.match(latest, {
+                  onNone: () => false,
+                  onSome: isSnapshotLocked,
+                }),
+              ),
+              Stream.concat(Stream.map(changes, isSnapshotLocked), Stream.never),
+            ).pipe(Stream.changes),
+          ),
+        )
+      : Stream.concat(Stream.succeed(false), Stream.never);
 
     const hasActiveRun = sql<{ readonly active: number }>`
       SELECT EXISTS (
@@ -227,54 +341,78 @@ export const layer = Layer.effectDiscard(
       Effect.ignore,
     );
 
-    const holdOnce = Effect.gen(function* () {
-      const child = yield* spawner.spawn(
-        ChildProcess.make(command.command, command.args, {
-          detached: false,
-          shell: false,
-          stdin: command.stdin,
-          stdout: "pipe",
-          stderr: "pipe",
-        }),
-      );
-      const stderr = yield* child.stderr.pipe(
-        Stream.decodeText(),
-        Stream.mkString,
-        Effect.forkScoped,
-      );
-      const held = yield* Ref.make(false);
-      yield* Effect.addFinalizer(() =>
-        Effect.when(Effect.logInfo("keep-awake released sleep inhibitor"), Ref.get(held)),
-      );
-      yield* child.stdout.pipe(
-        Stream.take(1),
-        Stream.runForEach(() =>
-          Ref.set(held, true).pipe(
-            Effect.andThen(
-              Effect.logInfo("keep-awake holding sleep inhibitor", { pid: Number(child.pid) }),
+    const holdOnce = (mode: ActiveKeepAwakeHoldMode) => {
+      const command = mode === "display" ? displayCommand : systemCommand;
+      return Effect.gen(function* () {
+        const child = yield* spawner.spawn(
+          ChildProcess.make(command.command, command.args, {
+            detached: false,
+            shell: false,
+            stdin: command.stdin,
+            stdout: "pipe",
+            stderr: "pipe",
+          }),
+        );
+        const stderr = yield* child.stderr.pipe(
+          Stream.decodeText(),
+          Stream.mkString,
+          Effect.forkScoped,
+        );
+        const held = yield* Ref.make(false);
+        yield* Effect.addFinalizer(() =>
+          Effect.when(
+            Effect.logInfo("keep-awake released sleep inhibitor", { mode }),
+            Ref.get(held),
+          ),
+        );
+        yield* child.stdout.pipe(
+          Stream.take(1),
+          Stream.runForEach(() =>
+            Ref.set(held, true).pipe(
+              Effect.andThen(
+                Effect.logInfo("keep-awake holding sleep inhibitor", {
+                  mode,
+                  pid: Number(child.pid),
+                }),
+              ),
             ),
           ),
-        ),
-        Effect.forkScoped,
-      );
-      const exitCode = yield* child.exitCode;
-      return yield* new KeepAwakeInhibitorExited({
-        exitCode: Number(exitCode),
-        stderr: (yield* Fiber.join(stderr)).trim(),
-      });
-    }).pipe(Effect.scoped);
-    const hold = holdOnce.pipe(
-      retryWithBackoff("keep-awake sleep inhibitor stopped"),
-      Effect.ignore,
-    );
+          Effect.forkScoped,
+        );
+        const exitCode = yield* child.exitCode;
+        return yield* new KeepAwakeInhibitorExited({
+          exitCode: Number(exitCode),
+          stderr: (yield* Fiber.join(stderr)).trim(),
+        });
+      }).pipe(Effect.scoped);
+    };
+    const hold = (mode: ActiveKeepAwakeHoldMode) =>
+      holdOnce(mode).pipe(retryWithBackoff("keep-awake sleep inhibitor stopped"), Effect.ignore);
 
     yield* forkParked(
-      holdWhileWanted(
-        Stream.zipLatestWith(configured, active, (value, busy) => ({ value, busy })).pipe(
-          Stream.tap(({ value, busy }) =>
+      holdWhileMode(
+        Stream.zipLatestWith(
+          Stream.zipLatestWith(configured, active, (value, busy) => ({ settings: value, busy })),
+          screenLocked,
+          ({ settings: value, busy }, locked): KeepAwakeSnapshot => ({
+            settings: value,
+            busy,
+            screenLocked: locked,
+          }),
+        ).pipe(
+          Stream.tap(({ settings: value, busy }) =>
             clearsAgentsHold(value, busy) ? clearAgentsHold : Effect.void,
           ),
-          Stream.map(({ value, busy }) => wantsHold(value, busy)),
+          Stream.mapAccum(
+            (): KeepAwakeSnapshot | undefined => undefined,
+            (previous, next) => {
+              const target: KeepAwakeTarget = {
+                mode: desiredHoldMode(next),
+                immediateRelease: releasesImmediately(previous, next),
+              };
+              return [next, [target]] as const;
+            },
+          ),
         ),
         hold,
       ).pipe(Effect.catchCause((cause) => Effect.logWarning("keep-awake stopped", { cause }))),

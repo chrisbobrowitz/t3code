@@ -50,6 +50,9 @@ const DevicePanel = lazy(() =>
 const SwarmPanel = lazy(() =>
   import("../swarm/SwarmPanel").then((module) => ({ default: module.SwarmPanel })),
 );
+const EgmPanel = lazy(() =>
+  import("../egm/EgmPanel").then((module) => ({ default: module.EgmPanel })),
+);
 const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
@@ -87,6 +90,10 @@ interface RightPanelSwarmProps {
   readonly onOpenSubagentThread?: ((childThreadId: ThreadId) => void) | undefined;
 }
 
+interface RightPanelEgmProps {
+  readonly selectedProviderDriver?: string | undefined;
+}
+
 export function RightPanelSurfaceContent(props: {
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
@@ -110,6 +117,7 @@ export function RightPanelSurfaceContent(props: {
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
   readonly swarm?: RightPanelSwarmProps | undefined;
+  readonly egm?: RightPanelEgmProps | undefined;
   readonly sideChatParentPanel: SideChatParentPanel;
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
@@ -299,6 +307,22 @@ export function RightPanelSurfaceContent(props: {
             cwd={props.files.workspaceRoot}
             subagents={props.swarm?.subagents}
             onOpenSubagentThread={props.swarm?.onOpenSubagentThread}
+          />
+        </Suspense>
+      );
+    case "egm":
+      return (
+        <Suspense fallback={null}>
+          <EgmPanel
+            key={scopedThreadKey(threadRef)}
+            environmentId={props.environmentId}
+            threadRef={threadRef}
+            composerDraftTarget={props.composerDraftTarget}
+            visible={visible && props.activeSurfaceId === surface.id}
+            workspaceRoot={props.files.workspaceRoot}
+            selectedProviderDriver={props.egm?.selectedProviderDriver}
+            onOpenFile={props.files.onOpenFile}
+            onOpenThread={props.swarm?.onOpenSubagentThread}
           />
         </Suspense>
       );

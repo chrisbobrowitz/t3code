@@ -35,6 +35,7 @@ const RIGHT_PANEL_KINDS = [
   "linked-thread",
   "workflow-run",
   "swarm",
+  "egm",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -117,6 +118,7 @@ export type RightPanelSurface =
   /** A linked environment's thread, read through `viaEnvironmentId`; it has no thread here. */
   | LinkedThreadSurface
   | { id: "swarm"; kind: "swarm" }
+  | { id: "egm"; kind: "egm" }
   /** A run opened on the Workflows page, titled as the run is for its tab. */
   | {
       id: `workflow-run:${string}`;
@@ -356,6 +358,8 @@ const singletonSurface = (
       return { id: "device", kind };
     case "swarm":
       return { id: "swarm", kind };
+    case "egm":
+      return { id: "egm", kind };
   }
 };
 
@@ -829,6 +833,9 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                     }
                     if (surface.kind === "swarm") {
                       return [{ id: "swarm", kind: "swarm" }];
+                    }
+                    if (surface.kind === "egm") {
+                      return [{ id: "egm", kind: "egm" }];
                     }
                     if (surface.kind !== "terminal") return [surface];
                     if (

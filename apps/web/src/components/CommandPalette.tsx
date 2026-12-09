@@ -79,6 +79,7 @@ import {
   NetworkIcon,
   PaletteIcon,
   RotateCcwIcon,
+  ScaleIcon,
   SettingsIcon,
   MonitorIcon,
   PinIcon,
@@ -884,6 +885,11 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadSwarmOpen = useRightPanelStore((state) =>
     activeServerThreadRef
       ? selectActiveRightPanel(state.byThreadKey, activeServerThreadRef) === "swarm"
+      : false,
+  );
+  const activeThreadEgmOpen = useRightPanelStore((state) =>
+    activeServerThreadRef
+      ? selectActiveRightPanel(state.byThreadKey, activeServerThreadRef) === "egm"
       : false,
   );
   const supportsThreadFind =
@@ -1756,6 +1762,27 @@ function OpenCommandPaletteDialog(props: {
         },
       });
     }
+    actionItems.push({
+      kind: "action",
+      value: "action:toggle-egm",
+      searchTerms: [
+        "egm",
+        "elephant",
+        "goldfish",
+        "design",
+        "review",
+        "brainstorm",
+        "drift",
+        "spec",
+        "open",
+        "toggle",
+      ],
+      title: activeThreadEgmOpen ? gt`Close EGM` : gt`Open EGM`,
+      icon: <ScaleIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().toggle(threadRef, "egm");
+      },
+    });
   }
 
   if (activeThread !== null && canShareActiveThreadWithGuest) {
