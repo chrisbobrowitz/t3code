@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- utimes sets deterministic transcript mtimes for state tests.
+// oxlint-disable effecttsgo/node-builtin-import -- utimes sets deterministic transcript mtimes for state tests.
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";

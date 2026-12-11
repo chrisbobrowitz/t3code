@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- O_NOFOLLOW reads prevent symlink swaps on swarm files.
+// oxlint-disable effecttsgo/node-builtin-import -- O_NOFOLLOW reads prevent symlink swaps on swarm files.
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 
@@ -71,7 +71,7 @@ const RawSwarmMember = Schema.Struct({
   last_park_blocked_seq: Schema.optional(Schema.NullOr(Schema.Number)),
   killed: Schema.optional(Schema.NullOr(Schema.Boolean)),
 });
-type RawSwarmMember = Schema.Schema.Type<typeof RawSwarmMember>;
+type RawSwarmMember = typeof RawSwarmMember.Type;
 const decodeRawSwarmMember = Schema.decodeUnknownOption(RawSwarmMember);
 
 const RawSwarmChannel = Schema.Struct({
@@ -80,7 +80,7 @@ const RawSwarmChannel = Schema.Struct({
   created_by: Schema.optional(Schema.NullOr(Schema.String)),
   archived: Schema.optional(Schema.NullOr(Schema.Boolean)),
 });
-type RawSwarmChannel = Schema.Schema.Type<typeof RawSwarmChannel>;
+type RawSwarmChannel = typeof RawSwarmChannel.Type;
 const decodeRawSwarmChannel = Schema.decodeUnknownOption(RawSwarmChannel);
 
 const RawBoardMessage = Schema.Struct({
@@ -647,71 +647,74 @@ export const readAntigravitySwarm = Effect.fn("readAntigravitySwarm")(function* 
       const memberEntries = Object.entries(roster?.members ?? {}).filter(([name]) =>
         Boolean(name.trim()),
       );
-      const members = await Promise.all(
-        memberEntries.map(async ([rawName, raw]): Promise<AntigravitySwarmMember> => {
-          const name = rawName.trim();
-          const role = raw.role?.trim() || "worker";
-          const channels = resolveMemberChannels(raw, name, role);
-          const seesAll = channels.includes("*");
-          const visibleChannels = new Set(channels);
-          const groupPrefix = /^(.+)-\d+$/.exec(name)?.[1];
-          const lastReadSeq = Math.max(0, Math.floor(raw.last_read_seq ?? 0));
-          let unreadCount = 0;
-          if (boardTruncated) {
-            unreadCount = Math.max(0, headSeq - lastReadSeq);
-          } else {
-            for (const message of parsedMessages) {
-              if (message.isControl || message.seq <= lastReadSeq) continue;
-              if (
-                seesAll ||
-                visibleChannels.has(message.channel) ||
-                messageMentionsMember(message.text, name, groupPrefix, visibleChannels)
-              ) {
-                unreadCount += 1;
-              }
+      const toMember = async ([
+        rawName,
+        raw,
+      ]: (typeof memberEntries)[number]): Promise<AntigravitySwarmMember> => {
+        const name = rawName.trim();
+        const role = raw.role?.trim() || "worker";
+        const channels = resolveMemberChannels(raw, name, role);
+        const seesAll = channels.includes("*");
+        const visibleChannels = new Set(channels);
+        const groupPrefix = /^(.+)-\d+$/.exec(name)?.[1];
+        const lastReadSeq = Math.max(0, Math.floor(raw.last_read_seq ?? 0));
+        let unreadCount = 0;
+        if (boardTruncated) {
+          unreadCount = Math.max(0, headSeq - lastReadSeq);
+        } else {
+          for (const message of parsedMessages) {
+            if (message.isControl || message.seq <= lastReadSeq) continue;
+            if (
+              seesAll ||
+              visibleChannels.has(message.channel) ||
+              messageMentionsMember(message.text, name, groupPrefix, visibleChannels)
+            ) {
+              unreadCount += 1;
             }
           }
+        }
 
-          const isKilled =
-            raw.killed === true || raw.desired_state === "KILLED" || raw.phase === "KILLED";
-          const conversationId = raw.conversation_id?.trim();
-          const tail =
-            !isKilled && conversationId && NATIVE_ID.test(conversationId)
-              ? await readAntigravityTranscriptTail(
-                  profileRoot,
-                  conversationId,
-                  MEMBER_STATE_TRANSCRIPT_TAIL_BYTES,
-                ).catch(() => undefined)
-              : undefined;
-          const parsedTail =
-            tail === undefined ? undefined : parseTranscriptTailLines(tail.contents);
-          const derived = deriveAntigravitySwarmMemberState({
-            killed: raw.killed,
-            desiredState: raw.desired_state,
-            phase: raw.phase,
-            wakeMode: raw.wake_mode,
-            transcriptLines: parsedTail?.lines,
-            hasTrailingIncompleteLine: parsedTail?.hasTrailingIncompleteLine,
-            transcriptMtimeMs: tail?.mtimeMs,
-            nowMs,
-          });
-          const lastPost = lastPostByAgent.get(name);
-          return {
-            name,
-            role,
-            state: derived.state,
-            model: resolveMemberModel(raw),
-            workspaceMode: raw.workspace_mode?.trim() || null,
-            addedBy: raw.added_by?.trim() || null,
-            channels: [...channels],
-            lastReadSeq,
-            lastPostSeq: lastPost?.seq ?? null,
-            lastPostTime: lastPost?.time ?? null,
-            unreadCount,
-            statusDetail: derived.statusDetail,
-          };
-        }),
-      );
+        const isKilled =
+          raw.killed === true || raw.desired_state === "KILLED" || raw.phase === "KILLED";
+        const conversationId = raw.conversation_id?.trim();
+        const tail =
+          !isKilled && conversationId && NATIVE_ID.test(conversationId)
+            ? await readAntigravityTranscriptTail(
+                profileRoot,
+                conversationId,
+                MEMBER_STATE_TRANSCRIPT_TAIL_BYTES,
+              ).catch(() => undefined)
+            : undefined;
+        const parsedTail = tail === undefined ? undefined : parseTranscriptTailLines(tail.contents);
+        const derived = deriveAntigravitySwarmMemberState({
+          killed: raw.killed,
+          desiredState: raw.desired_state,
+          phase: raw.phase,
+          wakeMode: raw.wake_mode,
+          transcriptLines: parsedTail?.lines,
+          hasTrailingIncompleteLine: parsedTail?.hasTrailingIncompleteLine,
+          transcriptMtimeMs: tail?.mtimeMs,
+          nowMs,
+        });
+        const lastPost = lastPostByAgent.get(name);
+        return {
+          name,
+          role,
+          state: derived.state,
+          model: resolveMemberModel(raw),
+          workspaceMode: raw.workspace_mode?.trim() || null,
+          addedBy: raw.added_by?.trim() || null,
+          channels: [...channels],
+          lastReadSeq,
+          lastPostSeq: lastPost?.seq ?? null,
+          lastPostTime: lastPost?.time ?? null,
+          unreadCount,
+          statusDetail: derived.statusDetail,
+        };
+      };
+      // One transcript tail read at a time, so a large roster does not open every file at once.
+      const members: Array<AntigravitySwarmMember> = [];
+      for (const entry of memberEntries) members.push(await toMember(entry));
       members.sort(
         (left, right) =>
           memberSortRank(left) - memberSortRank(right) || left.name.localeCompare(right.name),
