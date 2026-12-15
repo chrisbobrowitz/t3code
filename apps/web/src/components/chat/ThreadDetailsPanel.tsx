@@ -8,7 +8,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
@@ -28,6 +28,7 @@ import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
 import {
   ThreadDetailsContext,
+  ThreadDetailsCost,
   ThreadDetailsUsage,
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
@@ -42,7 +43,7 @@ import {
 } from "./threadDetailsItems";
 import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useClientSettings } from "../../hooks/useSettings";
-import { useProject, useServerConfigs } from "../../state/entities";
+import { useProject, useServerConfigs, useThreadShell } from "../../state/entities";
 import { filesystemEnvironment } from "../../state/filesystem";
 import { useEnvironmentQuery } from "../../state/query";
 import { ThreadDetailsThreadIssueRows } from "./ThreadDetailsIssueRows";
@@ -113,6 +114,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );
   const activeThreadRef = { environmentId: props.environmentId, threadId: props.threadId };
+  // The cost row refetches when a run finishes, so it includes that run's usage.
+  const latestRunCompletedAt =
+    useThreadShell(
+      props.isServerThread ? scopeThreadRef(props.environmentId, props.threadId) : null,
+    )?.latestRun?.completedAt ?? null;
   const project = useProject(scopeProjectRef(props.environmentId, props.projectId));
   const serverConfig = useServerConfigs().get(props.environmentId);
   const tracksFolders = (project?.trackedFolders?.length ?? 0) > 0;
@@ -334,6 +340,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           context:
             visible.context && props.usage.contextWindow ? (
               <ThreadDetailsContext usage={props.usage.contextWindow} />
+            ) : null,
+          cost:
+            visible.cost && props.isServerThread ? (
+              <ThreadDetailsCost
+                environmentId={props.environmentId}
+                threadId={props.threadId}
+                refreshKey={latestRunCompletedAt}
+              />
             ) : null,
           machineLoad: visible.machineLoad ? (
             <ThreadDetailsMachineLoad environmentId={props.environmentId} />

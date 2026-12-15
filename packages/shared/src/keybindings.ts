@@ -161,6 +161,12 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+o", command: "editor.openFavorite" },
   { key: "mod+shift+[", command: "thread.previous" },
   { key: "mod+shift+]", command: "thread.next" },
+  // Option+J types a character on macOS, so text fields other than the composer keep it.
+  {
+    key: "alt+j",
+    command: "thread.nextNeedsAttention",
+    when: "!terminalFocus && (!editableFocus || composerFocus)",
+  },
   { key: "cmd+shift+[", command: "terminal.previous", when: "terminalFocus && isMac" },
   { key: "cmd+shift+]", command: "terminal.next", when: "terminalFocus && isMac" },
   { key: "ctrl+tab", command: "thread.recent.next", when: "isDesktop" },

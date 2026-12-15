@@ -106,6 +106,10 @@ describe("KeepAwake hold rules", () => {
     expect(KeepAwake.releasesImmediately(autoBusy, autoDisabledWhileBusy)).toBe(true);
     expect(KeepAwake.releasesImmediately(autoIdle, manualOff)).toBe(true);
     expect(KeepAwake.releasesImmediately(autoIdle, autoIdleLocked)).toBe(true);
+    // A run ending on an already-locked screen keeps the grace for the next queued run.
+    expect(KeepAwake.releasesImmediately({ ...autoIdleLocked, busy: true }, autoIdleLocked)).toBe(
+      false,
+    );
 
     // Server self-clearing an `agents` hold after busy -> false preserves release grace,
     // whereas explicitly canceling `agents` while busy releases immediately.

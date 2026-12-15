@@ -10763,6 +10763,31 @@
   "e9a32d3bc6c4b17d": "Abaixo do ritmo",
   "0424f7ef1bbd30f8": "Limites",
   "4dd4656ecbf1e048": "Configurar",
+  "b4f6f57aa4b4473e": "Thread cost",
+  "e5a99ef850182cdc": "Cost",
+  "84cbb20bc223e5bb": [["amount"], " for this thread"],
+  "3a9f5c7bf9e9af66": [
+    ["amount"],
+    " for this thread and ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent or child thread"],
+        "other": [["count"], " subagents and child threads"]
+      }
+    ]
+  ],
+  "4bf1206506e9c2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " task delegated to another machine is not counted."],
+        "other": [["count"], " tasks delegated to other machines are not counted."]
+      }
+    ]
+  ],
   "f70dcd91536eb023": "Janela de contexto",
   "000eb0d8ff801e9b": "Contexto",
   "0f31682a17c49180": [["used"], "% usado"],
@@ -10779,6 +10804,10 @@
   "cc79e9adf707d227": ["De ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], "% restante em ", ["accounts"], " contas"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "51177dfc5e4539a3": "Could not read this thread's cost.",
+  "dc0ec49c296053dd": "An estimate at list price from the Usage page's rates, not your bill. Cache writes use the 5-minute rate. Forks are not included.",
+  "da19c6889b0d8d7b": "Some usage was missing or has no price, and is not counted.",
+  "22aec2ce8e3cbf74": "Built-in subagent tokens are priced at the parent's model, without cache discounts.",
   "3484ce88f43275a5": "A API da área de transferência não está disponível ao copiar o pedido para o administrador.",
   "2009fe299751c846": "Falha ao copiar o pedido para o administrador para a área de transferência.",
   "3dcd23340601462b": "Pedido copiado",
@@ -11417,6 +11446,7 @@
   "42f51f3ddf0d05fa": ["Pesquisando ", ["label"], " na web"],
   "d5e49858274cf431": ["Pesquisando ", ["label"]],
   "d68b45e475008816": [["text"], " Mais na thread."],
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "463fcb12d9b63828": "Não foi possível aplicar a seleção de modelo",
   "7e29ccd5cb6fa639": ["A escolha de modelo não foi salva. ", ["detail"]],
   "47290c89be393cdb": [
@@ -17573,6 +17603,7 @@
   "7e162f5e585f704e": "Thread: parar",
   "fc6b079f314157b8": "Thread: anterior",
   "1c49865d3474a6fc": "Thread: próxima",
+  "7c51f24eaefff8cf": "Thread: Next Needing You",
   "30d79ff11cedf981": "Thread: alternar entre lida e não lida",
   "f3d8f81de0f3f663": "Thread: concluir",
   "81af34b9e2bb4ed7": "Thread: fixar",
@@ -19243,6 +19274,9 @@
   "f969738f6417c716": "Adiar até os limites serem redefinidos",
   "d5110e041bd41b25": "Opções de adiamento",
   "ce4c1599719b5fd0": "Quebra de linha",
+  "a53352e1c258c3f8": "Composer at top",
+  "a6b989855cf76abb": "Turn stats",
+  "16fdadf5c5ff3460": "Background work above composer",
   "50ae4184e50fc9f0": "Contexto do editor de mensagens",
   "5b0e2687bc15a535": "Linhas de thread da barra lateral",
   "7ab7e47220db2448": "Estado padrão dos arquivos no diff",
@@ -20980,6 +21014,12 @@
   "59fc7da969abeb76": "Quebra linhas longas em blocos de código, diffs e pré-visualizações de arquivos por padrão.",
   "2f235e2cee4e0fa0": "Redefinir a quebra de linha para o padrão",
   "dd67785d7253cec3": "Quebrar linhas no código, nos diffs e nas pré-visualizações de arquivos por padrão",
+  "d94fba9c61ea22c6": "Put the composer above the timeline and show the newest messages first.",
+  "b703304bad09a2a3": "Reset composer position to default",
+  "98d20361a1a68ee4": "Show the model, duration and tokens per second under each finished turn.",
+  "37e231948704fd50": "Reset turn stats to default",
+  "2e19a91033a30529": "Show running subagents and shells in a pill above the composer, with their details and Stop.",
+  "4984a36689088173": "Reset background work above composer to default",
   "34396a05933bcb3e": "Define as fontes do prompt, do código e do terminal separadamente em vez de uma única fonte monoespaçada.",
   "932e49c46f8e0f81": "Fontes separadas",
   "cad6c828ced1ad68": "Fonte monoespaçada",
@@ -21412,6 +21452,9 @@
   "a129ff57c65b1a19": "tipografia família tamanho monoespaçada saída",
   "31ca09a5a167e0ab": "tipografia avançado prompt código terminal fonte família tamanho individualmente",
   "a21b972592cbd8b3": "tipografia texto tons de cinza antialiasing macos fino",
+  "7e429ccb3acfbcbf": "inverted timeline newest first reverse feed input box top",
+  "952f8cecefe2a669": "model duration tokens per second speed footer",
+  "f4016beb64f90885": "subagents shells running activity capsule stop",
   "11d55d2e33a6a8b3": "linhas longas blocos de código diffs pré-visualizações de arquivos",
   "c545435b9a68df44": "combinar repositórios correspondentes ambientes barra lateral",
   "39194bef4bf64ce3": "ocultar mostrar barra lateral abas pull requests issues uso",
@@ -23986,6 +24029,7 @@
   "280f5129804c69ed": [["label"], " (opcional)"],
   "025dcc42eb22e58a": "Abrir conversas na sua última mensagem",
   "3b2d9ef9d4799c03": "Abrir conversas",
+  "29960e4a9da5636e": "Off while Composer at top is on, which already opens on the start of the latest reply.",
   "a4b4399b75cd2179": "Mostra sua última mensagem no topo com a resposta abaixo, em vez de pular para o fim.",
   "1b8cfc667adcf52e": "Redefinir abrir conversas na sua última mensagem para o padrão",
   "e49e4b1059a2797c": "rolagem posição âncora pular baixo fim última mensagem resposta início ler",

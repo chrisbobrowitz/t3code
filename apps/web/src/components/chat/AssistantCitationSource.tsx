@@ -1,3 +1,4 @@
+import { timelineScrollSign } from "./invertedTimelineInput";
 import type { LegendListRef } from "@legendapp/list/react";
 import type { AssistantCitation, MessageId, ScopedThreadRef } from "@t3tools/contracts";
 import { type M, useMessages, msg } from "gt-react";
@@ -191,7 +192,14 @@ function observeAssistantCitationSource(
         0,
         Math.min(
           scrollNode.scrollHeight - scrollNode.clientHeight,
-          state.scroll + rect.top - scrollRect.top - Math.min(120, scrollNode.clientHeight / 3),
+          state.scroll +
+            (timelineScrollSign(scrollNode) === 1
+              ? rect.top - scrollRect.top - Math.min(120, scrollNode.clientHeight / 3)
+              : // Inverted, the composer covers the top, so the passage lands below it.
+                scrollRect.top +
+                Number(scrollNode.dataset.timelineEndInset ?? 0) +
+                Math.min(120, scrollNode.clientHeight / 3) -
+                rect.top),
         ),
       );
       if (Math.abs(offset - state.scroll) > 1) {

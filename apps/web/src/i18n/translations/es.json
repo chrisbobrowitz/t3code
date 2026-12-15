@@ -10723,6 +10723,31 @@
   "e9a32d3bc6c4b17d": "Por debajo del ritmo",
   "0424f7ef1bbd30f8": "Límites",
   "4dd4656ecbf1e048": "Configurar",
+  "b4f6f57aa4b4473e": "Thread cost",
+  "e5a99ef850182cdc": "Cost",
+  "84cbb20bc223e5bb": [["amount"], " for this thread"],
+  "3a9f5c7bf9e9af66": [
+    ["amount"],
+    " for this thread and ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent or child thread"],
+        "other": [["count"], " subagents and child threads"]
+      }
+    ]
+  ],
+  "4bf1206506e9c2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " task delegated to another machine is not counted."],
+        "other": [["count"], " tasks delegated to other machines are not counted."]
+      }
+    ]
+  ],
   "f70dcd91536eb023": "Ventana de contexto",
   "000eb0d8ff801e9b": "Contexto",
   "0f31682a17c49180": [["used"], " % usado"],
@@ -10739,6 +10764,10 @@
   "cc79e9adf707d227": ["De ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": queda un ", ["left"], " % entre ", ["accounts"], " cuentas"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "51177dfc5e4539a3": "Could not read this thread's cost.",
+  "dc0ec49c296053dd": "An estimate at list price from the Usage page's rates, not your bill. Cache writes use the 5-minute rate. Forks are not included.",
+  "da19c6889b0d8d7b": "Some usage was missing or has no price, and is not counted.",
+  "22aec2ce8e3cbf74": "Built-in subagent tokens are priced at the parent's model, without cache discounts.",
   "3484ce88f43275a5": "La API del portapapeles no está disponible al copiar la solicitud de administrador.",
   "2009fe299751c846": "No se pudo copiar la solicitud de administrador al portapapeles.",
   "3dcd23340601462b": "Solicitud copiada",
@@ -11377,6 +11406,7 @@
   "42f51f3ddf0d05fa": ["Buscando ", ["label"], " en la web"],
   "d5e49858274cf431": ["Buscando ", ["label"]],
   "d68b45e475008816": [["text"], " Más en el hilo."],
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "463fcb12d9b63828": "No se pudo aplicar la selección de modelo",
   "7e29ccd5cb6fa639": ["No se guardó esta selección de modelo. ", ["detail"]],
   "47290c89be393cdb": [
@@ -17529,6 +17559,7 @@
   "7e162f5e585f704e": "Hilo: detener",
   "fc6b079f314157b8": "Hilo: anterior",
   "1c49865d3474a6fc": "Hilo: siguiente",
+  "7c51f24eaefff8cf": "Thread: Next Needing You",
   "30d79ff11cedf981": "Hilo: Alternar entre leído y no leído",
   "f3d8f81de0f3f663": "Hilo: resolver",
   "81af34b9e2bb4ed7": "Hilo: fijar",
@@ -19212,6 +19243,9 @@
   "f969738f6417c716": "Posponer hasta que se restablezcan los límites",
   "d5110e041bd41b25": "Opciones de posponer",
   "ce4c1599719b5fd0": "Ajuste de línea",
+  "a53352e1c258c3f8": "Composer at top",
+  "a6b989855cf76abb": "Turn stats",
+  "16fdadf5c5ff3460": "Background work above composer",
   "50ae4184e50fc9f0": "Contexto del cuadro de mensaje",
   "5b0e2687bc15a535": "Filas de hilos de la barra lateral",
   "7ab7e47220db2448": "Estado predeterminado de los archivos del diff",
@@ -20946,6 +20980,12 @@
   "59fc7da969abeb76": "Ajusta por defecto las líneas largas en los bloques de código, los diffs y las vistas previas de archivos.",
   "2f235e2cee4e0fa0": "Restablecer el ajuste de línea al valor predeterminado",
   "dd67785d7253cec3": "Ajustar las líneas del código, los diffs y las vistas previas de archivos por defecto",
+  "d94fba9c61ea22c6": "Put the composer above the timeline and show the newest messages first.",
+  "b703304bad09a2a3": "Reset composer position to default",
+  "98d20361a1a68ee4": "Show the model, duration and tokens per second under each finished turn.",
+  "37e231948704fd50": "Reset turn stats to default",
+  "2e19a91033a30529": "Show running subagents and shells in a pill above the composer, with their details and Stop.",
+  "4984a36689088173": "Reset background work above composer to default",
   "34396a05933bcb3e": "Define por separado las fuentes del prompt, el código y la terminal en lugar de una sola fuente monoespaciada.",
   "932e49c46f8e0f81": "Fuentes separadas",
   "cad6c828ced1ad68": "Fuente monoespaciada",
@@ -21373,6 +21413,9 @@
   "a129ff57c65b1a19": "tipografía familia tamaño monoespaciada salida",
   "31ca09a5a167e0ab": "tipografía avanzado prompt código terminal fuente familia tamaño individualmente",
   "a21b972592cbd8b3": "tipografía texto escala de grises antialiasing macos fina",
+  "7e429ccb3acfbcbf": "inverted timeline newest first reverse feed input box top",
+  "952f8cecefe2a669": "model duration tokens per second speed footer",
+  "f4016beb64f90885": "subagents shells running activity capsule stop",
   "11d55d2e33a6a8b3": "líneas largas bloques de código diffs vistas previas de archivos",
   "c545435b9a68df44": "combinar repositorios coincidentes entornos barra lateral",
   "39194bef4bf64ce3": "ocultar mostrar barra lateral pestañas solicitudes de incorporación incidencias uso",
@@ -23977,6 +24020,7 @@
   "280f5129804c69ed": [["label"], " (opcional)"],
   "025dcc42eb22e58a": "Abrir los hilos en tu último mensaje",
   "3b2d9ef9d4799c03": "Abrir hilos",
+  "29960e4a9da5636e": "Off while Composer at top is on, which already opens on the start of the latest reply.",
   "a4b4399b75cd2179": "Muestra tu último mensaje arriba con la respuesta debajo, en lugar de saltar al final.",
   "1b8cfc667adcf52e": "Restablecer abrir los hilos en tu último mensaje",
   "e49e4b1059a2797c": "desplazamiento posición anclar saltar abajo final último mensaje respuesta inicio leer",

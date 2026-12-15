@@ -11,7 +11,9 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 import {
   hasUnseenCompletion,
+  resolveThreadListRowStatus,
   resolveThreadListStatus,
+  type ThreadListStatus,
   type ThreadListStatusInput,
   waitsOnlyOnUserAction,
 } from "@t3tools/client-runtime/state/thread-status";
@@ -1128,6 +1130,44 @@ export function orderItemsByPreferredIds<TItem, TId>(input: {
   });
   const remaining = items.filter((_, index) => !emittedIndexes.has(index));
   return [...ordered, ...remaining];
+}
+
+const ATTENTION_STATUSES: ReadonlySet<ThreadListStatus> = new Set([
+  "approval",
+  "input",
+  "action",
+  "request",
+  "failed",
+  "limited",
+]);
+
+/** The thread waits on the user: a request, a failure or limit, an unread result, or a woken snooze. */
+export function threadNeedsAttention(
+  thread: SidebarThreadSummary,
+  lastVisitedAt: string | undefined,
+  wokeAt: string | null,
+): boolean {
+  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  if (ATTENTION_STATUSES.has(status)) return true;
+  // A busy or disconnected row shows that status, not an older unread result or wake.
+  if (status !== "ready") return false;
+  if (hasUnseenCompletion({ ...thread, lastVisitedAt })) return true;
+  if (wokeAt === null || thread.settledOverride === "settled") return false;
+  return lastVisitedAt === undefined || Date.parse(lastVisitedAt) < Date.parse(wokeAt);
+}
+
+/** The first id after the current one that matches, wrapping around and skipping the current one. */
+export function resolveNextMatchingThreadId<T>(
+  threadIds: readonly T[],
+  currentThreadId: T | null,
+  matches: (id: T) => boolean,
+): T | null {
+  const start = currentThreadId === null ? -1 : threadIds.indexOf(currentThreadId);
+  for (let step = 1; step <= threadIds.length; step += 1) {
+    const id = threadIds[(start + step) % threadIds.length];
+    if (id !== undefined && id !== currentThreadId && matches(id)) return id;
+  }
+  return null;
 }
 
 export function resolveAdjacentThreadId<T>(input: {

@@ -11749,6 +11749,31 @@
   "e9a32d3bc6c4b17d": "Poniżej tempa",
   "0424f7ef1bbd30f8": "Limity",
   "4dd4656ecbf1e048": "Skonfiguruj",
+  "b4f6f57aa4b4473e": "Thread cost",
+  "e5a99ef850182cdc": "Cost",
+  "84cbb20bc223e5bb": [["amount"], " for this thread"],
+  "3a9f5c7bf9e9af66": [
+    ["amount"],
+    " for this thread and ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent or child thread"],
+        "other": [["count"], " subagents and child threads"]
+      }
+    ]
+  ],
+  "4bf1206506e9c2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " task delegated to another machine is not counted."],
+        "other": [["count"], " tasks delegated to other machines are not counted."]
+      }
+    ]
+  ],
   "f70dcd91536eb023": "Okno kontekstu",
   "000eb0d8ff801e9b": "Kontekst",
   "0f31682a17c49180": [["used"], "% w użyciu"],
@@ -11765,6 +11790,10 @@
   "cc79e9adf707d227": ["Źródła: ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": pozostało ", ["left"], "% na ", ["accounts"], " kontach"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "51177dfc5e4539a3": "Could not read this thread's cost.",
+  "dc0ec49c296053dd": "An estimate at list price from the Usage page's rates, not your bill. Cache writes use the 5-minute rate. Forks are not included.",
+  "da19c6889b0d8d7b": "Some usage was missing or has no price, and is not counted.",
+  "22aec2ce8e3cbf74": "Built-in subagent tokens are priced at the parent's model, without cache discounts.",
   "3484ce88f43275a5": "Clipboard API jest niedostępne podczas kopiowania żądania do administratora.",
   "2009fe299751c846": "Nie udało się skopiować żądania dla administratora do schowka.",
   "3dcd23340601462b": "Skopiowano żądanie",
@@ -12429,6 +12458,7 @@
   "42f51f3ddf0d05fa": ["Wyszukiwanie ", ["label"], " w internecie"],
   "d5e49858274cf431": ["Wyszukiwanie ", ["label"]],
   "d68b45e475008816": [["text"], " Więcej w wątku."],
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "463fcb12d9b63828": "Nie udało się zastosować wyboru modelu",
   "7e29ccd5cb6fa639": ["Ten wybór modelu nie został zapisany. ", ["detail"]],
   "47290c89be393cdb": [
@@ -18987,6 +19017,7 @@
   "7e162f5e585f704e": "Wątek: Zatrzymaj",
   "fc6b079f314157b8": "Wątek: Poprzedni",
   "1c49865d3474a6fc": "Wątek: Następny",
+  "7c51f24eaefff8cf": "Thread: Next Needing You",
   "30d79ff11cedf981": "Wątek: Przełącz stan przeczytania",
   "f3d8f81de0f3f663": "Wątek: Dokończ",
   "81af34b9e2bb4ed7": "Wątek: Przypnij",
@@ -20690,6 +20721,9 @@
   "f969738f6417c716": "Uśpij do resetu limitów",
   "d5110e041bd41b25": "Opcje uśpienia",
   "ce4c1599719b5fd0": "Zawijanie wierszy",
+  "a53352e1c258c3f8": "Composer at top",
+  "a6b989855cf76abb": "Turn stats",
+  "16fdadf5c5ff3460": "Background work above composer",
   "50ae4184e50fc9f0": "Kontekst composera",
   "5b0e2687bc15a535": "Wiersze wątków na pasku bocznym",
   "7ab7e47220db2448": "Domyślny stan pliku w diffach",
@@ -22486,6 +22520,12 @@
   "59fc7da969abeb76": "Domyślnie zawijaj długie wiersze w blokach kodu, diffach i podglądach plików.",
   "2f235e2cee4e0fa0": "Zresetuj zawijanie wierszy do domyślnego",
   "dd67785d7253cec3": "Domyślnie zawijaj kod, diffy i podglądy plików",
+  "d94fba9c61ea22c6": "Put the composer above the timeline and show the newest messages first.",
+  "b703304bad09a2a3": "Reset composer position to default",
+  "98d20361a1a68ee4": "Show the model, duration and tokens per second under each finished turn.",
+  "37e231948704fd50": "Reset turn stats to default",
+  "2e19a91033a30529": "Show running subagents and shells in a pill above the composer, with their details and Stop.",
+  "4984a36689088173": "Reset background work above composer to default",
   "34396a05933bcb3e": "Ustaw czcionki promptu, kodu i terminala osobno zamiast jednej czcionki monospace.",
   "932e49c46f8e0f81": "Osobne czcionki",
   "cad6c828ced1ad68": "Czcionka monospace",
@@ -22924,6 +22964,9 @@
   "a129ff57c65b1a19": "typografia rodzina rozmiar monospace wyjście",
   "31ca09a5a167e0ab": "typografia zaawansowane prompt kod terminal czcionka rodzina rozmiar indywidualnie",
   "a21b972592cbd8b3": "typografia tekst skala szarości wygładzanie macos cienkie",
+  "7e429ccb3acfbcbf": "inverted timeline newest first reverse feed input box top",
+  "952f8cecefe2a669": "model duration tokens per second speed footer",
+  "f4016beb64f90885": "subagents shells running activity capsule stop",
   "11d55d2e33a6a8b3": "długie linie bloki kodu diffy podglądy plików",
   "c545435b9a68df44": "łącz pasujące repozytoria środowiska panel boczny",
   "39194bef4bf64ce3": "ukryj pokaż pasek boczny karty pull requesty zgłoszenia użycie",
@@ -25648,6 +25691,7 @@
   "280f5129804c69ed": [["label"], " (opcjonalnie)"],
   "025dcc42eb22e58a": "Otwieraj wątki od ostatniej wiadomości",
   "3b2d9ef9d4799c03": "Otwieranie wątków",
+  "29960e4a9da5636e": "Off while Composer at top is on, which already opens on the start of the latest reply.",
   "a4b4399b75cd2179": "Pokazuje Twoją ostatnią wiadomość u góry, a odpowiedź pod nią, zamiast przewijać na koniec.",
   "1b8cfc667adcf52e": "Przywróć domyślne otwieranie wątków od ostatniej wiadomości",
   "e49e4b1059a2797c": "przewijanie pozycja kotwica skok dół koniec ostatnia wiadomość odpowiedź początek czytanie",

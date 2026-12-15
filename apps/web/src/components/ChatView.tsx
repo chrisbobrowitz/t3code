@@ -106,6 +106,7 @@ import {
   type EnvironmentId,
   type MessageId,
   type ModelSelection,
+  type OrchestrationV2ProviderTurn,
   type OrchestrationV2Subagent,
   type PreviewAnnotationPayload,
   ProviderInstanceId,
@@ -363,6 +364,7 @@ import type { AssistantCitationRequest } from "./chat/AssistantCitationSource";
 import { useCitedHistory } from "./chat/citationProcedure";
 import type { MessagesTimelineHistoryControls } from "./chat/MessagesTimeline";
 import { ThreadTimeline } from "./chat/ThreadTimeline";
+import { createTurnStatsProjector } from "./chat/turnStats";
 import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
@@ -458,7 +460,7 @@ import { ChatRightPanel } from "./chat/ChatRightPanel";
 import type { RightPanelTabsHandle } from "./RightPanelTabs";
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
 import { branchMismatchBannerItem, extensionStatusBannerItem } from "./chat/ThreadActivityBanners";
-import { ThreadNow, ThreadSyncStatus } from "./chat/ThreadNow";
+import { ComposerActivityCapsule, ThreadNow, ThreadSyncStatus } from "./chat/ThreadNow";
 import { threadRuntimeIsActive, type ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { resolveUnstartedThreadModelSelection } from "@t3tools/client-runtime/state/unstarted-thread-model";
 import { useDelayedStatus } from "../hooks/useDelayedStatus";
@@ -492,6 +494,7 @@ const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
 const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
 const EMPTY_SUBAGENTS: ReadonlyArray<OrchestrationV2Subagent> = [];
+const EMPTY_PROVIDER_TURNS: ReadonlyArray<OrchestrationV2ProviderTurn> = [];
 const EMPTY_RUNS: ThreadStructure["runs"] = [];
 const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
 const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
@@ -781,6 +784,8 @@ export default function ChatView(props: ChatViewProps) {
   const settings = useEnvironmentSettings(environmentId);
   const clientSettingsHydrated = useClientSettingsHydrated();
   const timestampFormat = settings.timestampFormat;
+  const invertChatTimeline = settings.invertChatTimeline;
+  const [projectTurnStats] = useState(createTurnStatsProjector);
   const navigate = useNavigate();
   // Selects a quote link's location only: any other navigation would render the outgoing
   // thread once more before the route's params change.
@@ -2602,6 +2607,7 @@ export default function ChatView(props: ChatViewProps) {
     legendListRef,
     loadOldestHistory: serverThreadHistory.hasMoreHistory ? loadOldestTimelineHistory : undefined,
     composerTimelineInset,
+    timelineInverted: invertChatTimeline,
     routeThreadKey,
     activeThreadKey,
     isServerThread,
@@ -2776,15 +2782,16 @@ export default function ChatView(props: ChatViewProps) {
     );
     const button =
       composerOverlayElement?.parentElement?.querySelector<HTMLElement>("[data-scroll-to-end]");
+    // Inverted, the button sits below the overlay, so its full height is the clearance.
     const clearance =
-      composerOverlayElement && mainSurface && button
+      !invertChatTimeline && composerOverlayElement && mainSurface && button
         ? resolveScrollToEndClearance({
             overlayHeight: nextHeight,
             mainSurfaceTop: mainSurface.getBoundingClientRect().top,
             button: button.getBoundingClientRect(),
             attachments: Array.from(
               composerOverlayElement.querySelectorAll<HTMLElement>(
-                '[data-composer-banner-surface="attached"]',
+                '[data-composer-banner-surface="attached"], [data-composer-activity] > div',
               ),
               (element) => element.getBoundingClientRect(),
             ),
@@ -2831,6 +2838,7 @@ export default function ChatView(props: ChatViewProps) {
     publishComposerOverlayHeightStable,
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
     showScrollToBottom,
+    invertChatTimeline,
   ]);
   const readActiveThreadReferenceCopyTarget = useActiveCopyReferenceReader({
     panelRef: embedded ? null : activeThreadRef,
@@ -3826,8 +3834,11 @@ export default function ChatView(props: ChatViewProps) {
       : null;
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
+  // The capsule beside the composer takes background work out of the timeline footer.
+  const capsuleWork = settings.showComposerActivity && !isDraftHeroState ? workNow : null;
+  const footerWork = capsuleWork === null ? workNow : null;
   const hasThreadNow =
-    attentionNow !== null || workNow !== null || swarmNow !== null || goalNow !== null;
+    attentionNow !== null || footerWork !== null || swarmNow !== null || goalNow !== null;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3876,7 +3887,7 @@ export default function ChatView(props: ChatViewProps) {
         <ThreadNow
           key={routeThreadKey}
           attention={attentionNow}
-          work={workNow}
+          work={footerWork}
           swarm={swarmNow}
           goal={goalNow}
         />
@@ -4174,6 +4185,7 @@ export default function ChatView(props: ChatViewProps) {
             <ThreadFind onClose={focusComposerStable} />
             {isWorkspaceFileDragActive ? <WorkspaceFileDropOverlay /> : null}
             <ChatBannerLane
+              inverted={invertChatTimeline}
               environmentId={activeThread.environmentId}
               providerStatus={visibleProviderStatus}
               providerStatusDismissalKey={providerStatusDismissalKey}
@@ -4263,6 +4275,15 @@ export default function ChatView(props: ChatViewProps) {
                   }
                   listRef={legendListRef}
                   runs={serverProjection?.runs ?? []}
+                  {...(settings.showTurnStats
+                    ? {
+                        turnStats: projectTurnStats(
+                          serverProjection?.runs ?? EMPTY_RUNS,
+                          serverProjection?.providerTurns ?? EMPTY_PROVIDER_TURNS,
+                          messages,
+                        ),
+                      }
+                    : {})}
                   latestRun={activeActivityRun}
                   announcedRun={announcedRun(activeActivityRun, serverProjection?.runs ?? [])}
                   detailBehindShell={isDetailBehindShell(
@@ -4310,6 +4331,7 @@ export default function ChatView(props: ChatViewProps) {
                   hideEmptyPlaceholder={isDraftHeroState || threadDetailLoading}
                   emptyPlaceholderInset={composerReservedHeight}
                   topFadeEnabled={!hasTimelineTopBanner}
+                  inverted={invertChatTimeline}
                   {...(threadHistoryControls === undefined
                     ? {}
                     : { historyControls: threadHistoryControls })}
@@ -4319,6 +4341,7 @@ export default function ChatView(props: ChatViewProps) {
               {showScrollToBottom && !isThreadFindActive && (
                 <ScrollToEndButton
                   bottom={scrollToEndClearance + 4}
+                  inverted={invertChatTimeline}
                   summary={scrollToEndSummary}
                   onScrollToEnd={() => scrollToEnd(true)}
                 />
@@ -4340,7 +4363,9 @@ export default function ChatView(props: ChatViewProps) {
               className={
                 isDraftHeroState
                   ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
-                  : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"
+                  : invertChatTimeline
+                    ? "pointer-events-none absolute inset-x-0 top-0 z-20 pb-1.5 sm:pb-2"
+                    : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"
               }
             >
               <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
@@ -4348,6 +4373,13 @@ export default function ChatView(props: ChatViewProps) {
                   data-chat-composer-stack="true"
                   className="group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)"
                 >
+                  {capsuleWork === null || invertChatTimeline ? null : (
+                    <ComposerActivityCapsule
+                      key={routeThreadKey}
+                      item={capsuleWork}
+                      below={false}
+                    />
+                  )}
                   {isDraftHeroState ? (
                     <div className="absolute inset-x-0 bottom-full">
                       <div
@@ -4471,6 +4503,7 @@ export default function ChatView(props: ChatViewProps) {
                                 }
                                 isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                 scrollToEndShown={showScrollToBottom && !isThreadFindActive}
+                                composerAtTop={invertChatTimeline && !isDraftHeroState}
                                 bannerItems={
                                   isDraftHeroState || composerBannerItems.length === 0
                                     ? EMPTY_COMPOSER_BANNER_ITEMS
@@ -4673,6 +4706,9 @@ export default function ChatView(props: ChatViewProps) {
                         </div>
                       ) : null}
                     </div>
+                    {capsuleWork !== null && invertChatTimeline ? (
+                      <ComposerActivityCapsule key={routeThreadKey} item={capsuleWork} below />
+                    ) : null}
                     <div
                       aria-hidden
                       className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"

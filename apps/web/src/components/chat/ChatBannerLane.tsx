@@ -6,6 +6,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import type { Dispatch, SetStateAction } from "react";
+import { cn } from "~/lib/utils";
 import {
   dismissProviderStatusBannerForSession,
   ProviderStatusBanner,
@@ -28,6 +29,8 @@ export function ChatBannerLane(props: {
   threadErrorBannerKey: string | null;
   setThreadError: (threadId: ThreadId | null, error: string | null) => void;
   setThreadErrorBannerDismissTick: Dispatch<SetStateAction<number>>;
+  /** Moves the lane to the bottom, since the inverted layout puts the composer at the top. */
+  inverted?: boolean;
 }) {
   const {
     providerStatus,
@@ -42,7 +45,12 @@ export function ChatBannerLane(props: {
     setThreadErrorBannerDismissTick,
   } = props;
   return (
-    <div className="chat-banner-lane pointer-events-none absolute top-0 z-30 flex flex-col">
+    <div
+      className={cn(
+        "chat-banner-lane pointer-events-none absolute z-30 flex flex-col",
+        props.inverted ? "bottom-0 pb-3" : "top-0",
+      )}
+    >
       <ProviderStatusBanner
         environmentId={props.environmentId}
         status={providerStatus}

@@ -129,6 +129,7 @@ import {
   type SidebarProjectSnapshot,
 } from "../sidebarProjectGrouping";
 import { resolveProjectExpanded, useUiStateStore } from "../uiStateStore";
+import { isEditableFocused } from "../lib/editableFocus";
 import {
   getThreadKeysToDeselectAfterDelete,
   useThreadSelectionStore,
@@ -215,6 +216,9 @@ import {
   threadGroupDestinations,
   planSidebarThreadDrop,
   resolveAdjacentThreadId,
+  resolveNextMatchingThreadId,
+  resolveThreadLastVisitedAt,
+  threadNeedsAttention,
   resolveSidebarSweepKeys,
   resolveSidebarDropTarget,
   resolveSidebarDropVerb,
@@ -3499,9 +3503,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         platform: navigator.platform,
         matchCommand: (candidate) =>
           capture
-            ? threadTraversalDirectionFromCommand(candidate) !== null
+            ? threadTraversalDirectionFromCommand(candidate) !== null ||
+              candidate === "thread.nextNeedsAttention"
             : threadJumpIndexFromCommand(candidate) !== null,
-        readContext: () => threadShortcutContext(routeThreadRef),
+        readContext: () => ({
+          ...threadShortcutContext(routeThreadRef),
+          editableFocus: isEditableFocused(event.target),
+          composerFocus:
+            event.target instanceof Element &&
+            event.target.closest('[data-testid="composer-editor"]') !== null,
+        }),
       });
       const navigateToRowKey = (targetRowKey: string | null) => {
         if (!targetRowKey) return false;
@@ -3519,8 +3530,30 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // bubble phase, because focused widgets (the SSH host suggestions) claim them.
       const traversalDirection = capture ? threadTraversalDirectionFromCommand(command) : null;
       const jumpIndex = capture ? null : threadJumpIndexFromCommand(command ?? "");
-      if (traversalDirection === null && jumpIndex === null) return;
+      const toAttention = capture && command === "thread.nextNeedsAttention";
+      if (traversalDirection === null && jumpIndex === null && !toAttention) return;
       if (blockConfirmationShortcut(event)) return;
+      if (toAttention) {
+        // Consume the key even with nowhere to go, or Option+J types a character into the composer.
+        event.preventDefault();
+        event.stopPropagation();
+        const localVisits = useUiStateStore.getState().threadLastVisitedAtById;
+        const now = new Date().toISOString();
+        navigateToRowKey(
+          resolveNextMatchingThreadId(orderedRowKeys, routeRowKey, (rowKey) => {
+            const thread = threadByKey.get(rowKey);
+            return (
+              thread !== undefined &&
+              threadNeedsAttention(
+                thread,
+                resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisits[rowKey]),
+                threadWokeAt(thread, { now }),
+              )
+            );
+          }),
+        );
+        return;
+      }
       if (traversalDirection !== null) {
         navigateToRowKey(
           resolveAdjacentThreadId({

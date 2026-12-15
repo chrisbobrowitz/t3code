@@ -67,6 +67,8 @@ export interface TimelineRowSharedState {
   windowsHost?: boolean;
   skills: ReadonlyArray<ServerProviderSkill>;
   runs: ReadonlyArray<HandoffTimelineRun>;
+  /** A finished run's "model · duration · tok/s" line; absent hides it, as in the guest view. */
+  turnStats?: ReadonlyMap<RunId, string>;
   activeThreadEnvironmentId: EnvironmentId;
   onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
   onUseArtifactTemplate: (template: CodexArtifactTemplate) => void;

@@ -151,6 +151,8 @@ interface TimelineFollowInput {
   readonly legendListRef: RefObject<LegendListRef | null>;
   readonly loadOldestHistory?: ((signal: AbortSignal) => Promise<unknown> | undefined) | undefined;
   readonly composerTimelineInset: number;
+  /** Inverted, the newest turn already sits under the top composer, so new turns are not anchored. */
+  readonly timelineInverted?: boolean;
   readonly routeThreadKey: string;
   readonly activeThreadKey: string | null;
   readonly isServerThread: boolean;
@@ -211,6 +213,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     legendListRef,
     loadOldestHistory,
     composerTimelineInset,
+    timelineInverted = false,
     routeThreadKey,
     activeThreadKey,
     isServerThread,
@@ -317,7 +320,12 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   if (!sameRunObservation(runObservation.observation, observedRun)) {
     setObservedRun(runObservation.observation);
     const startedRunAnchor = runObservation.anchorMessageId;
-    if (startedRunAnchor !== null && !anchorPending && timelineLiveFollowEnabled) {
+    if (
+      startedRunAnchor !== null &&
+      !anchorPending &&
+      timelineLiveFollowEnabled &&
+      !timelineInverted
+    ) {
       setShowScrollToBottom(false);
       setTimelineAnchor({ threadKey: activeThreadKey, messageId: startedRunAnchor });
     }
@@ -629,6 +637,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     followStore.dispatch(visit, { type: "followEnd" });
     visitScroll().showScrollDebouncer.cancel();
     setShowScrollToBottom(false);
+    if (timelineInverted) return;
     setTimelineAnchor({ threadKey, messageId });
   };
 

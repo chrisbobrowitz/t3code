@@ -1,3 +1,5 @@
+import { timelineScrollSign } from "./invertedTimelineInput";
+
 const PAGE_SCROLL_ANIMATION_MS = 150;
 const PAGE_SCROLL_ACCELERATION_MS = 400;
 const PAGE_SCROLL_MAX_MULTIPLIER = 2;
@@ -131,6 +133,13 @@ function getDirection(key: PageScrollKey): -1 | 1 {
   return key === "PageUp" ? -1 : 1;
 }
 
+// The inverted timeline draws scrollTop upside down, so a visual PageDown moves toward its start.
+function toScrollKey(key: string, container: object | null): string {
+  const element = container as HTMLElement | null;
+  if (!element?.dataset || timelineScrollSign(element) === 1) return key;
+  return key === "PageUp" ? "PageDown" : key === "PageDown" ? "PageUp" : key;
+}
+
 function easeInOut(progress: number): number {
   const ax = 3 * 0.42 - 3 * 0.58 + 1;
   const bx = 3 * (0.58 - 2 * 0.42);
@@ -200,6 +209,8 @@ export function createPageScrollController({
   const state = {
     activeKey: null as PageScrollKey | null,
     animation: null as AbortController | null,
+    // The physical key, so keyup matches even if the timeline inverts mid-press.
+    pressedKey: null as string | null,
     holdDelayTimeout: 0,
     holdAnimationFrame: 0,
     holdStartTime: 0,
@@ -238,6 +249,7 @@ export function createPageScrollController({
     }
 
     state.activeKey = null;
+    state.pressedKey = null;
     state.holdStartTime = 0;
     state.lastFrameTime = 0;
     state.holdActive = false;
@@ -277,11 +289,12 @@ export function createPageScrollController({
   };
 
   return {
-    handleKeyDown(key: PageScrollKey) {
+    handleKeyDown(visualKey: PageScrollKey) {
       const container = getContainer();
       if (!container) {
         return;
       }
+      const key = toScrollKey(visualKey, container) as PageScrollKey;
 
       if (!canScrollInDirection(container, key)) {
         return;
@@ -293,6 +306,7 @@ export function createPageScrollController({
 
       stop({ cancelDiscreteAnimation: true });
       state.activeKey = key;
+      state.pressedKey = visualKey;
       onScrollStart?.(key);
 
       const start = container.scrollTop;
@@ -315,8 +329,8 @@ export function createPageScrollController({
         startHoldScroll(key, container);
       }, PAGE_SCROLL_HOLD_DELAY_MS);
     },
-    handleKeyUp(key: string) {
-      if (state.activeKey !== key) {
+    handleKeyUp(visualKey: string) {
+      if (state.pressedKey !== visualKey) {
         return;
       }
 

@@ -1,3 +1,4 @@
+import { timelineScrollSign, toScrollDelta } from "./invertedTimelineInput";
 import type { LegendListRef } from "@legendapp/list/react";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { ThreadFindMatch } from "./threadFind";
@@ -80,7 +81,10 @@ function revealThreadFindMatch(
       const delta = currentRange.getBoundingClientRect().top - pinned.top;
       const scroll = listRef.current?.getState?.().scroll;
       if (Math.abs(delta) >= 1 && typeof scroll === "number")
-        listRef.current?.scrollToOffset({ offset: scroll + delta, animated: false });
+        listRef.current?.scrollToOffset({
+          offset: scroll + toScrollDelta(listRef.current.getScrollableNode(), delta),
+          animated: false,
+        });
     };
     pagingPosition.entries = entries;
     restore();
@@ -148,8 +152,11 @@ function revealThreadFindMatch(
     FIND_MATCH_VIEW_MARGIN,
     Math.max(0, (viewport.height - contentInsetEndAdjustment - rect.height) / 2),
   );
-  const top = viewport.top + margin;
-  const bottom = viewport.bottom - margin - contentInsetEndAdjustment;
+  // The composer covers the timeline's end, which the inverted list draws at the top.
+  const scroller = list?.getScrollableNode();
+  const inverted = timelineScrollSign(scroller) === -1;
+  const top = viewport.top + margin + (inverted ? contentInsetEndAdjustment : 0);
+  const bottom = viewport.bottom - margin - (inverted ? 0 : contentInsetEndAdjustment);
   // A match taller than the space above the composer aligns its top; aligning its bottom would
   // push the top out and the next pass would scroll back, so the timeline would oscillate.
   const delta =
@@ -173,7 +180,7 @@ function revealThreadFindMatch(
   state.revealedMatch = matchKey;
   if (historyLoading) state.pagingPosition = { key: matchKey, entries, top: rect.top - delta };
   if (Math.abs(delta) >= 1 && typeof scroll === "number") {
-    list?.scrollToOffset({ offset: scroll + delta, animated: false });
+    list?.scrollToOffset({ offset: scroll + toScrollDelta(scroller, delta), animated: false });
     requestAnimationFrame(() => {
       if (!stillCurrent()) return;
       if (

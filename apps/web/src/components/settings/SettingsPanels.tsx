@@ -558,6 +558,13 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Snooze options`]
       : []),
     ...(settings.wordWrap !== DEFAULT_UNIFIED_SETTINGS.wordWrap ? [gt`Word wrap`] : []),
+    ...(settings.invertChatTimeline !== DEFAULT_UNIFIED_SETTINGS.invertChatTimeline
+      ? [gt`Composer at top`]
+      : []),
+    ...(settings.showTurnStats !== DEFAULT_UNIFIED_SETTINGS.showTurnStats ? [gt`Turn stats`] : []),
+    ...(settings.showComposerActivity !== DEFAULT_UNIFIED_SETTINGS.showComposerActivity
+      ? [gt`Background work above composer`]
+      : []),
     ...(settings.persistComposerContextStrip !==
     DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip
       ? [gt`Composer context`]
@@ -724,6 +731,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
+      invertChatTimeline: DEFAULT_UNIFIED_SETTINGS.invertChatTimeline,
+      showTurnStats: DEFAULT_UNIFIED_SETTINGS.showTurnStats,
+      showComposerActivity: DEFAULT_UNIFIED_SETTINGS.showComposerActivity,
       persistComposerContextStrip: DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
@@ -1519,7 +1529,11 @@ export function ChatSettingsPanel() {
       <SettingsSection id="opening-threads" title={gt`Opening threads`}>
         <SettingsRow
           {...setting("open-threads-at-last-user-message")}
-          description={gt`Show your last message at the top with the reply below it, instead of jumping to the end.`}
+          description={
+            settings.invertChatTimeline
+              ? gt`Off while Composer at top is on, which already opens on the start of the latest reply.`
+              : gt`Show your last message at the top with the reply below it, instead of jumping to the end.`
+          }
           resetAction={
             settings.openThreadsAtLastUserMessage !==
             DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage ? (
@@ -1536,7 +1550,8 @@ export function ChatSettingsPanel() {
           }
           control={
             <Switch
-              checked={settings.openThreadsAtLastUserMessage}
+              checked={settings.openThreadsAtLastUserMessage && !settings.invertChatTimeline}
+              disabled={settings.invertChatTimeline}
               onCheckedChange={(checked) =>
                 updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
               }

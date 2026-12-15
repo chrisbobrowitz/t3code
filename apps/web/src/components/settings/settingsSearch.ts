@@ -498,6 +498,24 @@ const SETTINGS_SEARCH_ITEMS = [
     macOnly: true,
   },
   {
+    id: "invert-chat-timeline",
+    title: msg("Composer at top"),
+    to: "/settings/appearance",
+    searchTerms: [msg("inverted timeline newest first reverse feed input box top")],
+  },
+  {
+    id: "show-turn-stats",
+    title: msg("Turn stats"),
+    to: "/settings/appearance",
+    searchTerms: [msg("model duration tokens per second speed footer")],
+  },
+  {
+    id: "show-composer-activity",
+    title: msg("Background work above composer"),
+    to: "/settings/appearance",
+    searchTerms: [msg("subagents shells running activity capsule stop")],
+  },
+  {
     id: "word-wrap",
     title: msg("Word wrap"),
     to: "/settings/appearance",

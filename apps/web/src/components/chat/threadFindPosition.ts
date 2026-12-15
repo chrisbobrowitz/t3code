@@ -8,10 +8,13 @@ export function readThreadFindPosition(
   contentInsetEndAdjustment: number,
 ): ThreadFindStart | undefined {
   const viewport = container.getBoundingClientRect();
+  // The composer covers the timeline's end, which the inverted list draws at the top.
+  const inverted = container.querySelector("[data-timeline-inverted]") !== null;
+  const visibleTop = viewport.top + (inverted ? contentInsetEndAdjustment : 0);
+  const visibleBottom = viewport.bottom - (inverted ? 0 : contentInsetEndAdjustment);
   for (const row of container.querySelectorAll<HTMLElement>("[data-timeline-row-id]")) {
     const rect = row.getBoundingClientRect();
-    if (rect.bottom <= viewport.top || rect.top >= viewport.bottom - contentInsetEndAdjustment)
-      continue;
+    if (rect.bottom <= visibleTop || rect.top >= visibleBottom) continue;
     const rowId = row.dataset.timelineRowId;
     const entryId = rowId ? resolveEntry(rowId) : undefined;
     if (!entryId) continue;

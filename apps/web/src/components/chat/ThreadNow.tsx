@@ -27,10 +27,12 @@ const lineClassName = cn(
 function ThreadNowLine({
   item,
   announce = false,
+  className,
 }: {
   readonly item: ThreadNowItem;
   /** Announces the line when it appears; only for something that needs the user. */
   readonly announce?: boolean;
+  readonly className?: string;
 }) {
   const textRef = useRef<HTMLSpanElement>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the text fits, and new text can overflow without a resize; actions that only repeat the text show when it does not fit
@@ -45,7 +47,7 @@ function ThreadNowLine({
   return (
     <div
       role={announce ? "alert" : undefined}
-      className={cn(lineClassName, "items-baseline")}
+      className={cn(lineClassName, "items-baseline", className)}
       data-thread-now-line="true"
     >
       <span aria-hidden className="flex size-3.5 shrink-0 self-center items-center justify-center">
@@ -65,6 +67,27 @@ function ThreadNowLine({
       {item.actions ? (
         <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
       ) : null}
+    </div>
+  );
+}
+
+/** Background work as a pill in the composer stack: above the composer, or below one at the top. */
+export function ComposerActivityCapsule({
+  item,
+  below,
+}: {
+  readonly item: ThreadNowItem;
+  readonly below: boolean;
+}) {
+  return (
+    // The row spans the stack; only the pill takes clicks, so the timeline behind stays usable.
+    <div
+      data-composer-activity="true"
+      className={cn("pointer-events-none flex", below ? "mt-2" : "mb-2")}
+    >
+      <div className="pointer-events-auto min-w-0 max-w-[min(30rem,100%)] rounded-full border border-border/70 bg-popover/95 px-3 py-1 shadow-xs backdrop-blur-sm">
+        <ThreadNowLine item={item} className="mx-0 w-auto max-w-none px-0 pb-0" />
+      </div>
     </div>
   );
 }

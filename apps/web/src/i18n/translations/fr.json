@@ -10800,6 +10800,31 @@
   "e9a32d3bc6c4b17d": "En dessous du rythme",
   "0424f7ef1bbd30f8": "Limites",
   "4dd4656ecbf1e048": "Configurer",
+  "b4f6f57aa4b4473e": "Thread cost",
+  "e5a99ef850182cdc": "Cost",
+  "84cbb20bc223e5bb": [["amount"], " for this thread"],
+  "3a9f5c7bf9e9af66": [
+    ["amount"],
+    " for this thread and ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent or child thread"],
+        "other": [["count"], " subagents and child threads"]
+      }
+    ]
+  ],
+  "4bf1206506e9c2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " task delegated to another machine is not counted."],
+        "other": [["count"], " tasks delegated to other machines are not counted."]
+      }
+    ]
+  ],
   "f70dcd91536eb023": "Fenêtre de contexte",
   "000eb0d8ff801e9b": "Contexte",
   "0f31682a17c49180": [["used"], " % utilisé"],
@@ -10816,6 +10841,10 @@
   "cc79e9adf707d227": ["Depuis ", ["sources"]],
   "bdcef6cf8a531442": [["label"], " : ", ["left"], " % restants sur ", ["accounts"], " comptes"],
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
+  "51177dfc5e4539a3": "Could not read this thread's cost.",
+  "dc0ec49c296053dd": "An estimate at list price from the Usage page's rates, not your bill. Cache writes use the 5-minute rate. Forks are not included.",
+  "da19c6889b0d8d7b": "Some usage was missing or has no price, and is not counted.",
+  "22aec2ce8e3cbf74": "Built-in subagent tokens are priced at the parent's model, without cache discounts.",
   "3484ce88f43275a5": "L’API Presse-papiers n’est pas disponible pour copier la demande à l’administrateur.",
   "2009fe299751c846": "Impossible de copier la demande à l’administrateur dans le presse-papiers.",
   "3dcd23340601462b": "Demande copiée",
@@ -11454,6 +11483,7 @@
   "42f51f3ddf0d05fa": ["Recherche web de ", ["label"]],
   "d5e49858274cf431": ["Recherche de ", ["label"]],
   "d68b45e475008816": [["text"], " Plus de détails dans le fil."],
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "463fcb12d9b63828": "Impossible d’appliquer le choix du modèle",
   "7e29ccd5cb6fa639": ["Ce choix de modèle n’a pas été enregistré. ", ["detail"]],
   "47290c89be393cdb": [
@@ -17622,6 +17652,7 @@
   "7e162f5e585f704e": "Fil : arrêter",
   "fc6b079f314157b8": "Fil : précédent",
   "1c49865d3474a6fc": "Fil : suivant",
+  "7c51f24eaefff8cf": "Thread: Next Needing You",
   "30d79ff11cedf981": "Fil : Basculer entre lu et non lu",
   "f3d8f81de0f3f663": "Fil : clore",
   "81af34b9e2bb4ed7": "Fil : épingler",
@@ -19313,6 +19344,9 @@
   "f969738f6417c716": "Reporter jusqu’à la réinitialisation des limites",
   "d5110e041bd41b25": "Options de report",
   "ce4c1599719b5fd0": "Retour à la ligne",
+  "a53352e1c258c3f8": "Composer at top",
+  "a6b989855cf76abb": "Turn stats",
+  "16fdadf5c5ff3460": "Background work above composer",
   "50ae4184e50fc9f0": "Contexte de la zone de saisie",
   "5b0e2687bc15a535": "Lignes de fil de la barre latérale",
   "7ab7e47220db2448": "État par défaut des fichiers du diff",
@@ -21070,6 +21104,12 @@
   "59fc7da969abeb76": "Renvoie à la ligne les lignes longues dans les blocs de code, les diffs et les aperçus de fichiers par défaut.",
   "2f235e2cee4e0fa0": "Réinitialiser le retour à la ligne à la valeur par défaut",
   "dd67785d7253cec3": "Renvoyer à la ligne le code, les diffs et les aperçus de fichiers par défaut",
+  "d94fba9c61ea22c6": "Put the composer above the timeline and show the newest messages first.",
+  "b703304bad09a2a3": "Reset composer position to default",
+  "98d20361a1a68ee4": "Show the model, duration and tokens per second under each finished turn.",
+  "37e231948704fd50": "Reset turn stats to default",
+  "2e19a91033a30529": "Show running subagents and shells in a pill above the composer, with their details and Stop.",
+  "4984a36689088173": "Reset background work above composer to default",
   "34396a05933bcb3e": "Définit séparément les polices du prompt, du code et du terminal au lieu d’une seule police monospace.",
   "932e49c46f8e0f81": "Polices séparées",
   "cad6c828ced1ad68": "Police monospace",
@@ -21504,6 +21544,9 @@
   "a129ff57c65b1a19": "typographie famille taille chasse fixe sortie",
   "31ca09a5a167e0ab": "typographie avancé prompt code terminal famille de police taille individuellement",
   "a21b972592cbd8b3": "typographie texte niveaux de gris anticrénelage macos fin",
+  "7e429ccb3acfbcbf": "inverted timeline newest first reverse feed input box top",
+  "952f8cecefe2a669": "model duration tokens per second speed footer",
+  "f4016beb64f90885": "subagents shells running activity capsule stop",
   "11d55d2e33a6a8b3": "lignes longues blocs de code diffs aperçus de fichiers",
   "c545435b9a68df44": "combiner dépôts correspondants environnements barre latérale",
   "39194bef4bf64ce3": "masquer afficher barre latérale onglets pull requests tickets utilisation",
@@ -24085,6 +24128,7 @@
   "280f5129804c69ed": [["label"], " (facultatif)"],
   "025dcc42eb22e58a": "Ouvrir les fils à votre dernier message",
   "3b2d9ef9d4799c03": "Ouverture des fils",
+  "29960e4a9da5636e": "Off while Composer at top is on, which already opens on the start of the latest reply.",
   "a4b4399b75cd2179": "Affiche votre dernier message en haut avec la réponse en dessous, au lieu d’aller directement à la fin.",
   "1b8cfc667adcf52e": "Réinitialiser l’ouverture des fils à votre dernier message",
   "e49e4b1059a2797c": "défilement position ancre sauter bas fin dernier message réponse début lire",

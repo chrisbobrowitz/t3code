@@ -10221,6 +10221,31 @@
   "e9a32d3bc6c4b17d": "ペースより遅い",
   "0424f7ef1bbd30f8": "上限",
   "4dd4656ecbf1e048": "設定する",
+  "b4f6f57aa4b4473e": "Thread cost",
+  "e5a99ef850182cdc": "Cost",
+  "84cbb20bc223e5bb": [["amount"], " for this thread"],
+  "3a9f5c7bf9e9af66": [
+    ["amount"],
+    " for this thread and ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent or child thread"],
+        "other": [["count"], " subagents and child threads"]
+      }
+    ]
+  ],
+  "4bf1206506e9c2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " task delegated to another machine is not counted."],
+        "other": [["count"], " tasks delegated to other machines are not counted."]
+      }
+    ]
+  ],
   "f70dcd91536eb023": "コンテキストウィンドウ",
   "000eb0d8ff801e9b": "コンテキスト",
   "0f31682a17c49180": [["used"], "% 使用"],
@@ -10237,6 +10262,10 @@
   "cc79e9adf707d227": ["取得元: ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["accounts"], " 個のアカウントで残り ", ["left"], "%"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "51177dfc5e4539a3": "Could not read this thread's cost.",
+  "dc0ec49c296053dd": "An estimate at list price from the Usage page's rates, not your bill. Cache writes use the 5-minute rate. Forks are not included.",
+  "da19c6889b0d8d7b": "Some usage was missing or has no price, and is not counted.",
+  "22aec2ce8e3cbf74": "Built-in subagent tokens are priced at the parent's model, without cache discounts.",
   "3484ce88f43275a5": "管理者へのリクエストをコピーする際にクリップボード API を利用できませんでした。",
   "2009fe299751c846": "管理者へのリクエストをクリップボードにコピーできませんでした。",
   "3dcd23340601462b": "リクエストをコピーしました",
@@ -10862,6 +10891,7 @@
   "42f51f3ddf0d05fa": ["Web で ", ["label"], " を検索中"],
   "d5e49858274cf431": [["label"], " を検索中"],
   "d68b45e475008816": [["text"], " 続きはスレッドで。"],
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "463fcb12d9b63828": "モデルの選択を適用できませんでした",
   "7e29ccd5cb6fa639": ["このモデルの選択は保存されませんでした。", ["detail"]],
   "47290c89be393cdb": [
@@ -16685,6 +16715,7 @@
   "7e162f5e585f704e": "スレッド: 停止",
   "fc6b079f314157b8": "スレッド: 前へ",
   "1c49865d3474a6fc": "スレッド: 次へ",
+  "7c51f24eaefff8cf": "Thread: Next Needing You",
   "30d79ff11cedf981": "スレッド：既読と未読を切り替え",
   "f3d8f81de0f3f663": "スレッド: 対応済みにする",
   "81af34b9e2bb4ed7": "スレッド: ピン留め",
@@ -18319,6 +18350,9 @@
   "f969738f6417c716": "上限がリセットされるまでスヌーズ",
   "d5110e041bd41b25": "スヌーズのオプション",
   "ce4c1599719b5fd0": "折り返し",
+  "a53352e1c258c3f8": "Composer at top",
+  "a6b989855cf76abb": "Turn stats",
+  "16fdadf5c5ff3460": "Background work above composer",
   "50ae4184e50fc9f0": "入力欄のコンテキスト",
   "5b0e2687bc15a535": "サイドバーのスレッド行",
   "7ab7e47220db2448": "差分ファイルのデフォルト表示",
@@ -20043,6 +20077,12 @@
   "59fc7da969abeb76": "コードブロック、差分、ファイルのプレビューで、長い行をデフォルトで折り返します。",
   "2f235e2cee4e0fa0": "折り返しをデフォルトにリセット",
   "dd67785d7253cec3": "コード、差分、ファイルのプレビューをデフォルトで折り返す",
+  "d94fba9c61ea22c6": "Put the composer above the timeline and show the newest messages first.",
+  "b703304bad09a2a3": "Reset composer position to default",
+  "98d20361a1a68ee4": "Show the model, duration and tokens per second under each finished turn.",
+  "37e231948704fd50": "Reset turn stats to default",
+  "2e19a91033a30529": "Show running subagents and shells in a pill above the composer, with their details and Stop.",
+  "4984a36689088173": "Reset background work above composer to default",
   "34396a05933bcb3e": "1 つの等幅フォントの代わりに、プロンプト、コード、ターミナルのフォントを個別に設定します。",
   "932e49c46f8e0f81": "フォントを個別に設定",
   "cad6c828ced1ad68": "等幅フォント",
@@ -20476,6 +20516,9 @@
   "a129ff57c65b1a19": "タイポグラフィ フォント ファミリー サイズ 等幅 出力 monospace",
   "31ca09a5a167e0ab": "タイポグラフィ 詳細 プロンプト コード ターミナル フォント ファミリー サイズ 個別 font",
   "a21b972592cbd8b3": "タイポグラフィ テキスト グレースケール アンチエイリアス macOS 細い antialiasing",
+  "7e429ccb3acfbcbf": "inverted timeline newest first reverse feed input box top",
+  "952f8cecefe2a669": "model duration tokens per second speed footer",
+  "f4016beb64f90885": "subagents shells running activity capsule stop",
   "11d55d2e33a6a8b3": "長い行 コードブロック 差分 ファイルプレビュー 折り返し wrap",
   "c545435b9a68df44": "まとめる 同じ リポジトリ 環境 サイドバー combine repositories",
   "39194bef4bf64ce3": "非表示 表示 サイドバー タブ プルリクエスト 課題 使用量",
@@ -22927,6 +22970,7 @@
   "280f5129804c69ed": [["label"], "（任意）"],
   "025dcc42eb22e58a": "スレッドを最後のメッセージから開く",
   "3b2d9ef9d4799c03": "スレッドを開くとき",
+  "29960e4a9da5636e": "Off while Composer at top is on, which already opens on the start of the latest reply.",
   "a4b4399b75cd2179": "末尾に移動する代わりに、最後に送ったメッセージを上部に表示し、その下に返信を表示します。",
   "1b8cfc667adcf52e": "スレッドを最後のメッセージから開く設定をデフォルトに戻す",
   "e49e4b1059a2797c": "スクロール 位置 アンカー ジャンプ 下 末尾 最後のメッセージ 返信 先頭 読む",

@@ -34,14 +34,15 @@ export type KeepAwakeHoldMode = "none" | "system" | "display";
 export type ActiveKeepAwakeHoldMode = Exclude<KeepAwakeHoldMode, "none">;
 
 // ES_CONTINUOUS (0x80000000) | ES_SYSTEM_REQUIRED (0x00000001) [| ES_DISPLAY_REQUIRED (0x00000002)],
-// held by the calling thread until the script ends.
+// held by the calling thread until the script ends. A zero return is a rejection, so the script
+// exits before printing the held marker and the caller retries.
 const WINDOWS_SYSTEM_EXECUTION_FLAGS = 2147483649;
 const WINDOWS_DISPLAY_EXECUTION_FLAGS = 2147483651;
 
 function windowsHoldScript(mode: ActiveKeepAwakeHoldMode): string {
   const flags =
     mode === "display" ? WINDOWS_DISPLAY_EXECUTION_FLAGS : WINDOWS_SYSTEM_EXECUTION_FLAGS;
-  return `$t = Add-Type -Name Power -Namespace T3 -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void]$t::SetThreadExecutionState([uint32]${flags}); [Console]::Out.WriteLine()`;
+  return `$t = Add-Type -Name Power -Namespace T3 -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; if ($t::SetThreadExecutionState([uint32]${flags}) -eq 0) { exit 1 }; [Console]::Out.WriteLine()`;
 }
 
 // Events that can change whether any run, background task or checks-pending watch is holding work.
@@ -226,7 +227,8 @@ export const releasesImmediately = (
 ): boolean => {
   if (desiredHoldMode(next) !== "none") return false;
   if (previous === undefined) return true;
-  if (next.screenLocked) return true;
+  // Locking ends a display hold's grace; a system hold on a locked screen keeps it between runs.
+  if (next.screenLocked && !previous.screenLocked) return true;
   const turnedManualOff = previous.settings.hold === "on" && next.settings.hold === "off";
   const canceledAgentsWhileBusy =
     previous.settings.hold === "agents" && next.settings.hold === "off" && next.busy;

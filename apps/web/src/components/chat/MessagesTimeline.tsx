@@ -128,6 +128,7 @@ import { TimelineSystemDivider } from "./TimelineSystemDivider";
 
 import { forwardWheelToTimeline } from "./timelineMinimapWheel";
 import { TimelineMinimap } from "./TimelineMinimap";
+import { attachInvertedWheel, leadingEdgeOffsetWithinRow } from "./invertedTimelineInput";
 import {
   type TimelineRowSharedState,
   type TimelineRowActivityState,
@@ -201,9 +202,12 @@ function TimelineListFooter({
   composerInset,
   onGrow,
   status,
+  inverted,
   children,
 }: {
   readonly composerInset: number;
+  /** Puts the composer spacer first, since the inverted list draws this footer under a top composer. */
+  readonly inverted: boolean;
   readonly onGrow: (() => void) | undefined;
   readonly status: ReactNode;
   readonly children?: ReactNode;
@@ -220,6 +224,16 @@ function TimelineListFooter({
       height = next;
     });
   }, [onGrow]);
+  if (inverted) {
+    return (
+      <div>
+        <div aria-hidden style={{ height: composerInset }} />
+        <div aria-hidden className="h-3 sm:h-4" />
+        {status === null ? null : <div className="pointer-events-none">{status}</div>}
+        <div ref={contentRef}>{children}</div>
+      </div>
+    );
+  }
   return (
     <div>
       <div ref={contentRef}>{children}</div>
@@ -360,6 +374,7 @@ interface MessagesTimelineProps {
   workspaceRoot: string | undefined;
   skills?: ReadonlyArray<ServerProviderSkill>;
   runs: ReadonlyArray<HandoffTimelineRun>;
+  turnStats?: ReadonlyMap<RunId, string>;
   anchorMessageId: MessageId | null;
   onAnchorReady: (messageId: MessageId, anchorIndex: number) => void;
   onAnchorSizeChanged: (messageId: MessageId, size: number) => void;
@@ -376,6 +391,8 @@ interface MessagesTimelineProps {
   /** Composer space to center the empty state against; held steady through collapse. */
   emptyPlaceholderInset: number;
   topFadeEnabled?: boolean;
+  /** Renders newest first: the list is flipped vertically and each row flipped back upright. */
+  inverted?: boolean;
   historyControls?: MessagesTimelineHistoryControls | undefined;
   findExpanded?: boolean;
   findQuery?: string;
@@ -476,6 +493,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   workspaceRoot,
   skills = EMPTY_TIMELINE_SKILLS,
   runs: runsProp,
+  turnStats,
   anchorMessageId,
   onAnchorReady,
   onAnchorSizeChanged,
@@ -487,6 +505,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   hideEmptyPlaceholder = false,
   emptyPlaceholderInset,
   topFadeEnabled = false,
+  inverted = false,
   historyControls,
 }: MessagesTimelineProps) {
   const m = useMessages();
@@ -502,9 +521,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // LegendList keys its WeakMap size cache by keyExtractor; a per-mount instance lets
   // unmounted timelines and their detached DOM be collected.
   const [keyExtractor] = useState(createTimelineKeyExtractor);
-  const openAtLastUserMessage = useClientSettings(
-    (settings) => settings.openThreadsAtLastUserMessage,
-  );
+  // Inverted, the end already shows the last exchange under the composer.
+  const openAtLastUserMessage =
+    useClientSettings((settings) => settings.openThreadsAtLastUserMessage) && !inverted;
   // Snapshot restore positions on identity changes; ongoing scroll writes must not move them.
   // Find open at the opening is part of the snapshot: opening find later
   // announces its own navigation (threadFindStore's announceOpening).
@@ -1141,7 +1160,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       if (row && element) {
         const measured = {
           ...position,
-          offsetWithinRow: element.getBoundingClientRect().top - row.getBoundingClientRect().top,
+          offsetWithinRow: leadingEdgeOffsetWithinRow(element, row),
           scrollOffset: element.scrollTop,
           atEnd: isAtEnd,
           disclosures: {
@@ -1308,6 +1327,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
       return () => cancelAutoLoadSettleFrame();
     },
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes the flipped scroller to reversed wheel input
+  useEffect(() => {
+    const scroller = listRef.current?.getScrollableNode();
+    if (!inverted || !timelineViewportElement || !scroller?.dataset) return;
+    return attachInvertedWheel(scroller);
+  }, [inverted, timelineViewportElement, listRef]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- syncs the imperative scroll history auto-loader with thread switches, load completion, and layout settle
   useEffect(
     () =>
@@ -1503,6 +1528,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     windowsHost,
     skills,
     runs,
+    ...(turnStats ? { turnStats } : {}),
     activeThreadEnvironmentId,
     onRevertToTurnCount,
     onRunShellCommand,
@@ -1612,12 +1638,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
         </div>
       </div>
     );
-  const listHeader = (
+  const upright = (node: React.ReactElement): React.ReactElement =>
+    inverted ? <div className="-scale-y-100">{node}</div> : node;
+  const listHeader = upright(
     <>
       {parentThreadLink === null ? listHeaderLeadingContent : null}
       {historyControls ? <TimelineHistoryControl {...historyControls} /> : null}
       {parentThreadLink !== null ? listHeaderLeadingContent : null}
-    </>
+    </>,
   );
 
   const registerTimeline = canvas?.registerTimeline;
@@ -1793,28 +1821,29 @@ const ConversationTimeline = memo(function ConversationTimeline({
             />
           ))
       : null;
-  const renderItem = ({ item }: { item: MessagesTimelineRow }) => (
-    <TimelineRowCtx value={sharedState}>
-      {gapControls(item.id)}
-      <div
-        className="messages-timeline-row-frame"
-        onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
-        onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
-        onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-      >
+  const renderItem = ({ item }: { item: MessagesTimelineRow }) =>
+    upright(
+      <TimelineRowCtx value={sharedState}>
+        {gapControls(item.id)}
         <div
-          ref={observeLaneWidth}
-          // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
-          data-timeline-root="true"
+          className="messages-timeline-row-frame"
+          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
+          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
+          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
         >
-          <AudioPreviewUnmountContext value={onAudioUnmount}>
-            <TimelineRowContent row={item} />
-          </AudioPreviewUnmountContext>
+          <div
+            ref={observeLaneWidth}
+            // An HTML preview can run wider than this lane, which stays the chat column's width.
+            className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+            data-timeline-root="true"
+          >
+            <AudioPreviewUnmountContext value={onAudioUnmount}>
+              <TimelineRowContent row={item} />
+            </AudioPreviewUnmountContext>
+          </div>
         </div>
-      </div>
-    </TimelineRowCtx>
-  );
+      </TimelineRowCtx>,
+    );
   const listExtraData = {
     identity: listIdentityKey,
     rowCount: rows.length,
@@ -1822,9 +1851,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     gapRowsKey,
     gapLoading: gapSeamsByRow.size > 0 && historyLoading,
   };
-  const timelineListFooter = (
+  const timelineListFooter = upright(
     <TimelineListFooter
       composerInset={anchoredEndSpace ? 0 : contentInsetEndAdjustment}
+      inverted={inverted}
       onGrow={onFooterGrow}
       status={footerStatus}
     >
@@ -1843,7 +1873,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           </div>
         </TimelineRowCtx>
       ) : null}
-    </TimelineListFooter>
+    </TimelineListFooter>,
   );
 
   const forwardMinimapWheel = (event: WheelEvent) => {
@@ -1921,6 +1951,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
               getItemType={getItemType}
               renderItem={renderItem}
               estimatedItemSize={90}
+              // Inverted, a short thread sits under the composer rather than at the far edge.
+              alignItemsAtEnd={inverted}
               initialScrollAtEnd={!findActive && citationRequest === null && !opensAwayFromEnd}
               // Legend needs a data refresh to mount new pins without a scroll event.
               dataVersion={`${readyCitationRequest?.key ?? listIdentityKey}:${alwaysRenderKeys.join(",")}`}
@@ -1944,11 +1976,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
               // Keyboard scrolling only moves the focused element; F6 and clicks land here.
               tabIndex={-1}
               data-workspace-focus-default
+              data-timeline-inverted={inverted ? "true" : undefined}
+              data-timeline-end-inset={inverted ? contentInsetEndAdjustment : undefined}
               // LegendList defaults this to true and writes inline overflowX: "auto", overriding overflow-x-hidden.
               showsHorizontalScrollIndicator={false}
               className={cn(
                 "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
-                topFadeEnabled && "topbar-scroll-fade",
+                topFadeEnabled && !inverted && "topbar-scroll-fade",
+                inverted && "-scale-y-100",
                 // Scrolling to an unmeasured row lands a frame late; don't paint the rows it passes.
                 restoringThreadPosition &&
                   anchorLastUserMessage &&
@@ -1959,22 +1994,25 @@ const ConversationTimeline = memo(function ConversationTimeline({
               ListHeaderComponent={listHeader}
               ListFooterComponent={timelineListFooter}
             />
-            <TimelineMinimap
-              ref={minimapRef}
-              items={minimapItems}
-              hasPersistentGutter={minimapHasPersistentGutter}
-              hitStrip={minimapHitStrip}
-              stripMap={minimapStripMap}
-              onWheel={forwardMinimapWheel}
-              onSelect={(item) => {
-                navigateTimeline();
-                void listRef.current?.scrollToIndex({
-                  index: item.rowIndex,
-                  animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                  viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-                });
-              }}
-            />
+            {/* shortcut: the minimap maps clientY to rows top-down, so it is hidden while inverted; mirror its math to bring it back. */}
+            {inverted ? null : (
+              <TimelineMinimap
+                ref={minimapRef}
+                items={minimapItems}
+                hasPersistentGutter={minimapHasPersistentGutter}
+                hitStrip={minimapHitStrip}
+                stripMap={minimapStripMap}
+                onWheel={forwardMinimapWheel}
+                onSelect={(item) => {
+                  navigateTimeline();
+                  void listRef.current?.scrollToIndex({
+                    index: item.rowIndex,
+                    animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+                    viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+                  });
+                }}
+              />
+            )}
           </TooltipScrollDismissArea>
         </TimelineRowActivityCtx>
       </MarkdownFindContext>

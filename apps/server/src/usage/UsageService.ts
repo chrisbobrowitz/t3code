@@ -14,6 +14,7 @@ import {
   type UsagePricing,
   UsageSummary,
   type UsageSummaryInput,
+  type UsageTokenTotals,
   UsageReadError,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -60,7 +61,9 @@ import {
 import {
   createOverrideRateTable,
   isUnlistedModel,
+  lookupRate,
   parseRateTable,
+  priceUsage,
   type RateTable,
 } from "./usagePricing.ts";
 import { piLaunchSessionDir } from "@t3tools/provider-pi/server/usage";
@@ -304,11 +307,28 @@ const decodeCachedSources = Schema.decodeUnknownOption(
   }),
 );
 
+/** One turn's summed tokens; `provider` is the driver kind, which picks that provider's rate naming. */
+export interface TurnPriceInput {
+  readonly model: string;
+  readonly provider: string | undefined;
+  readonly totals: UsageTokenTotals;
+}
+
+// A turn sums many requests, and per-request context tiers cannot be told apart from the sum.
+const TURN_SUM_MODEL_CALLS = Number.POSITIVE_INFINITY;
+// Turns name their provider by driver kind; drivers with rate naming use the same names.
+const rateModelsByDriver: ReadonlyMap<string, (model: string) => string | undefined> =
+  providerRateModels;
+
 export class UsageService extends Context.Service<
   UsageService,
   {
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
+    /** Prices token totals with the Usage page's rate table and overrides; no transcript scan. */
+    readonly priceTurns: (
+      turns: ReadonlyArray<TurnPriceInput>,
+    ) => Effect.Effect<{ readonly costUsd: number; readonly unpriced: number }, UsageReadError>;
   }
 >()("t3/usage/UsageService") {}
 
@@ -2498,7 +2518,41 @@ export const make = Effect.gen(function* () {
     return summary;
   });
 
-  return { readSummary, refreshRates, awaitPersisted } as const;
+  const priceTurns = Effect.fn("UsageService.priceTurns")(function* (
+    turns: ReadonlyArray<TurnPriceInput>,
+  ) {
+    yield* ensureRates(false);
+    const settings = yield* readSettings;
+    const overrides = createOverrideRateTable(settings.usagePriceOverrides);
+    const aliases = resolveModelAliases(settings.usageModelAliases);
+    let costUsd = 0;
+    let unpriced = 0;
+    for (const turn of turns) {
+      // Same naming as the Usage page: aliases first, then the provider's own rate name for a
+      // model the table does not list under its name.
+      const model = aliases.get(turn.model) ?? turn.model;
+      const resolveRateModel =
+        turn.provider === undefined ? undefined : rateModelsByDriver.get(turn.provider);
+      const rateModel = lookupRate(rates, model) === null ? resolveRateModel?.(model) : undefined;
+      const priced = priceUsage(
+        rates,
+        {
+          model,
+          ...(rateModel === undefined ? {} : { rateModel }),
+          totals: turn.totals,
+          speed: "standard",
+          reportedCostUsd: null,
+          modelCalls: TURN_SUM_MODEL_CALLS,
+        },
+        overrides,
+      );
+      if (priced.costSource === "unpriced") unpriced += 1;
+      else costUsd += priced.costUsd;
+    }
+    return { costUsd, unpriced };
+  });
+
+  return { readSummary, refreshRates, priceTurns, awaitPersisted } as const;
 });
 
 const encodeRevisionPayload = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

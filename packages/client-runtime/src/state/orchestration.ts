@@ -201,6 +201,14 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       staleTimeMs: 0,
       idleTtlMs: 0,
     }),
+    // Polls only while the thread details card shows the cost row; children finish on their own.
+    threadCost: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:thread-cost",
+      tag: ORCHESTRATION_V2_WS_METHODS.getThreadCost,
+      staleTimeMs: 0,
+      idleTtlMs: 0,
+      refreshIntervalMs: 60_000,
+    }),
     antigravitySwarm: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:antigravity-swarm",
       tag: ANTIGRAVITY_SWARM_WS_METHODS.getSwarm,

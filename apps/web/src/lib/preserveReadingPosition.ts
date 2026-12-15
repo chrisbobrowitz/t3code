@@ -95,7 +95,9 @@ export function preserveReadingPosition(
     const rect = collapsedRangeRect(anchor.range, scroller);
     if (!rect) return;
     const delta = rect.top - scroller.getBoundingClientRect().top - anchor.top;
-    if (Math.abs(delta) > 0.5) scroller.scrollTop += delta;
+    // An inverted timeline (scale: 1 -1) moves its content opposite to scrollTop.
+    const sign = scroller.dataset.timelineInverted === "true" ? -1 : 1;
+    if (Math.abs(delta) > 0.5) scroller.scrollTop += delta * sign;
   };
   const stop = observeResize(scroller, () => {
     const nextWidth = scroller.clientWidth;

@@ -1,3 +1,4 @@
+import { leadingEdgeOffsetWithinRow } from "./invertedTimelineInput";
 import type { LegendListRef } from "@legendapp/list/react";
 import { CHAT_LIST_ANCHOR_OFFSET } from "@t3tools/shared/chatList";
 import { observeResize } from "~/lib/observeResize";
@@ -66,10 +67,7 @@ function rowTargetOffset(
   if (!row) return undefined;
   return Math.max(
     0,
-    element.scrollTop +
-      row.getBoundingClientRect().top -
-      element.getBoundingClientRect().top +
-      target.offsetWithinRow,
+    element.scrollTop - leadingEdgeOffsetWithinRow(element, row) + target.offsetWithinRow,
   );
 }
 

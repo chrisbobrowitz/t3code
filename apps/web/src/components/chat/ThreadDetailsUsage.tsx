@@ -1,11 +1,14 @@
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
+  type OrchestrationV2GetThreadCostResult,
   type ProviderInstanceId,
   type ServerProvider,
   type ServerProviderUsageWindow,
+  type ThreadId,
   type UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
+import { formatUsd } from "@t3tools/shared/usageFormat";
 import {
   type LimitPace,
   type LimitPoolMember,
@@ -19,14 +22,16 @@ import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { groupBy } from "effect/Array";
 import * as Schema from "effect/Schema";
-import { msg, part, plural, useGT, useMessages } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useEnvironmentScope } from "../../state/session";
+import { orchestrationEnvironment } from "../../state/orchestration";
+import { useEnvironmentQuery } from "../../state/query";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
@@ -333,6 +338,111 @@ function UsageAccessRow({
         />
       ) : null}
     </>
+  );
+}
+
+/** The thread's list-price cost with every subagent, delegated task and side chat under it. */
+export function ThreadDetailsCost(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  /** Changes when the thread's latest run finishes. */
+  readonly refreshKey: string | null;
+}) {
+  const gt = useGT();
+  const locale = useFormattingLocale();
+  const query = useEnvironmentQuery<OrchestrationV2GetThreadCostResult, unknown>(
+    orchestrationEnvironment.threadCost({
+      environmentId: props.environmentId,
+      input: { threadId: props.threadId },
+    }),
+  );
+  const { refresh } = query;
+  const shownRefreshKey = useRef(props.refreshKey);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refetches the cost when a run finishes; the previous value stays on screen meanwhile
+  useEffect(() => {
+    if (shownRefreshKey.current === props.refreshKey) return;
+    shownRefreshKey.current = props.refreshKey;
+    refresh();
+  }, [props.refreshKey, refresh]);
+  const cost = query.data ?? undefined;
+  if (cost === undefined && query.error === null) return null;
+  if (cost?.threadCount === 0) return null;
+  // A built-in subagent's own thread has no turns; its cost is counted on the parent.
+  if (cost !== undefined && cost.costUsd === 0 && !cost.partial && cost.remoteTaskCount === 0) {
+    return null;
+  }
+  const amount = cost === undefined ? "" : formatUsd(cost.costUsd, locale);
+  const estimate =
+    cost !== undefined && (cost.partial || cost.approximate || cost.remoteTaskCount > 0);
+  const value = cost === undefined ? gt`Unavailable` : estimate ? `~${amount}` : amount;
+  const others = (cost?.threadCount ?? 1) - 1;
+  const tooltip =
+    cost === undefined ? (
+      <span className="text-foreground">
+        <T>Could not read this thread's cost.</T>
+      </span>
+    ) : (
+      <>
+        <span className="text-foreground">
+          {others === 0
+            ? gt`${{ amount }} for this thread`
+            : gt`${{ amount }} for this thread and ${plural(
+                { count: others },
+                {
+                  one: part`${{ count: others }} subagent or child thread`,
+                  other: part`${{ count: others }} subagents and child threads`,
+                },
+              )}`}
+        </span>
+        <span className="text-muted-foreground">
+          <T>
+            An estimate at list price from the Usage page's rates, not your bill. Cache writes use
+            the 5-minute rate. Forks are not included.
+          </T>
+        </span>
+        {cost.partial ? (
+          <span className="text-muted-foreground">
+            <T>Some usage was missing or has no price, and is not counted.</T>
+          </span>
+        ) : null}
+        {cost.approximate ? (
+          <span className="text-muted-foreground">
+            <T>
+              Built-in subagent tokens are priced at the parent's model, without cache discounts.
+            </T>
+          </span>
+        ) : null}
+        {cost.remoteTaskCount > 0 ? (
+          <span className="text-muted-foreground">
+            {gt`${plural(
+              { count: cost.remoteTaskCount },
+              {
+                one: part`${{ count: cost.remoteTaskCount }} task delegated to another machine is not counted.`,
+                other: part`${{ count: cost.remoteTaskCount }} tasks delegated to other machines are not counted.`,
+              },
+            )}`}
+          </span>
+        ) : null}
+      </>
+    );
+  return (
+    <ThreadDetailsSection
+      headingId="thread-details-cost-heading"
+      title={gt`Thread cost`}
+      showHeading={false}
+      data-thread-details-compact-rows
+    >
+      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
+        <UsageRow
+          label={gt({ context: "thread details row label: money spent on the thread" })`Cost`}
+          fill={null}
+          tone={null}
+          muted
+          value={value}
+          tooltip={tooltip}
+        />
+      </div>
+    </ThreadDetailsSection>
   );
 }
 

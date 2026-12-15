@@ -4406,6 +4406,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getThreadProjection: "orchestration.getThreadProjection",
   getWorkflowScript: "orchestration.getWorkflowScript",
   getNativeChildWork: "orchestration.getNativeChildWork",
+  getThreadCost: "orchestration.getThreadCost",
   stopWorkflow: "orchestration.stopWorkflow",
   forceStopThread: "orchestration.forceStopThread",
   getTurnItem: "orchestration.getTurnItem",
@@ -5020,6 +5021,38 @@ export const OrchestrationV2GetWorkflowScriptResult = Schema.Struct({
 export type OrchestrationV2GetWorkflowScriptResult =
   typeof OrchestrationV2GetWorkflowScriptResult.Type;
 
+/** Names the thread whose cost is summed with every subagent, delegated task and side chat under it. */
+export const OrchestrationV2GetThreadCostInput = Schema.Struct({
+  threadId: ThreadId,
+});
+export type OrchestrationV2GetThreadCostInput = typeof OrchestrationV2GetThreadCostInput.Type;
+
+export const OrchestrationV2GetThreadCostResult = Schema.Struct({
+  /** List-price USD from the Usage page's rate table, user overrides included. */
+  costUsd: Schema.Number,
+  /** The thread itself plus its descendants; forks are separate threads and are left out. */
+  threadCount: NonNegativeInt,
+  /** Some usage was missing or unpriced, so the true cost is higher. */
+  partial: Schema.Boolean,
+  /** Provider subagent tokens were priced at their parent turn's model without a cache split. */
+  approximate: Schema.Boolean,
+  /** Tasks delegated to another machine; their usage lives there and is not in the total. */
+  remoteTaskCount: NonNegativeInt,
+});
+export type OrchestrationV2GetThreadCostResult = typeof OrchestrationV2GetThreadCostResult.Type;
+
+export class OrchestrationV2GetThreadCostError extends Schema.TaggedError<OrchestrationV2GetThreadCostError>()(
+  "OrchestrationV2GetThreadCostError",
+  {
+    threadId: ThreadId,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    return "Failed to read the thread's cost.";
+  }
+}
+
 /** Names a provider-native subagent's child thread. */
 export const OrchestrationV2GetNativeChildWorkInput = Schema.Struct({
   threadId: ThreadId,
@@ -5274,6 +5307,10 @@ export const OrchestrationV2RpcSchemas = {
   getNativeChildWork: {
     input: OrchestrationV2GetNativeChildWorkInput,
     output: OrchestrationV2GetNativeChildWorkResult,
+  },
+  getThreadCost: {
+    input: OrchestrationV2GetThreadCostInput,
+    output: OrchestrationV2GetThreadCostResult,
   },
   getTurnItem: {
     input: OrchestrationV2GetTurnItemInput,

@@ -657,6 +657,12 @@ export const ClientSettingsSchema = Schema.Struct({
   snapShotFlash: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   snapShotAnimations: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   wordWrap: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Composer above the timeline, newest message first.
+  invertChatTimeline: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // Model, duration and tokens per second under each finished turn.
+  showTurnStats: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Running subagents and shells listed above the composer.
+  showComposerActivity: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
   // KaTeX out of the render path entirely.
   mathRenderingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),

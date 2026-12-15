@@ -4,6 +4,8 @@ import { observeResize } from "~/lib/observeResize";
 import { usePortalContainer } from "../ui/portal-container";
 
 type ComposerCommandMenuPosition = {
+  /** Set when the menu opens below a composer that sits near the window top. */
+  top: number | null;
   bottom: number;
   left: number;
   maxHeight: number;
@@ -15,7 +17,11 @@ function composerCommandMenuPositionsEqual(
   b: ComposerCommandMenuPosition,
 ): boolean {
   return (
-    a.bottom === b.bottom && a.left === b.left && a.maxHeight === b.maxHeight && a.width === b.width
+    a.top === b.top &&
+    a.bottom === b.bottom &&
+    a.left === b.left &&
+    a.maxHeight === b.maxHeight &&
+    a.width === b.width
   );
 }
 
@@ -64,9 +70,25 @@ export function ComposerCommandMenuLayer(props: {
       const composerOverlap = rootFontSizePx + 1;
       const spaceAbove = rect.top + composerOverlap;
       const bottom = view.innerHeight - spaceAbove;
+      const spaceBelow = view.innerHeight - rect.bottom + composerOverlap;
+      if (spaceAbove < 160 && spaceBelow > spaceAbove) {
+        const top = rect.bottom - composerOverlap;
+        const below = {
+          top,
+          bottom: 0,
+          left: rect.left + drawerInset,
+          maxHeight: spaceBelow - 24,
+          width,
+        };
+        setPosition((current) =>
+          current && composerCommandMenuPositionsEqual(current, below) ? current : below,
+        );
+        return;
+      }
       const floorHeight = Math.max(96, spaceAbove - 24);
       const maxHeight = canOverflowTop ? floorHeight : Math.min(floorHeight, view.innerHeight);
       const next = {
+        top: null,
         // With too little room above, the menu slides down over the composer instead of past the window top.
         bottom: canOverflowTop ? bottom : Math.min(bottom, view.innerHeight - maxHeight),
         left: rect.left + drawerInset,
@@ -103,7 +125,7 @@ export function ComposerCommandMenuLayer(props: {
       className="pointer-events-auto fixed z-50 flex flex-col aria-hidden:hidden"
       data-composer-drawer-layer="true"
       style={{
-        bottom: position.bottom,
+        ...(position.top === null ? { bottom: position.bottom } : { top: position.top }),
         left: position.left,
         maxHeight: position.maxHeight,
         width: position.width,

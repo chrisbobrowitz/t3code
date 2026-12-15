@@ -11668,6 +11668,31 @@
   "e9a32d3bc6c4b17d": "Медленнее темпа",
   "0424f7ef1bbd30f8": "Лимиты",
   "4dd4656ecbf1e048": "Настроить",
+  "b4f6f57aa4b4473e": "Thread cost",
+  "e5a99ef850182cdc": "Cost",
+  "84cbb20bc223e5bb": [["amount"], " for this thread"],
+  "3a9f5c7bf9e9af66": [
+    ["amount"],
+    " for this thread and ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent or child thread"],
+        "other": [["count"], " subagents and child threads"]
+      }
+    ]
+  ],
+  "4bf1206506e9c2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " task delegated to another machine is not counted."],
+        "other": [["count"], " tasks delegated to other machines are not counted."]
+      }
+    ]
+  ],
   "f70dcd91536eb023": "Контекстное окно",
   "000eb0d8ff801e9b": "Контекст",
   "0f31682a17c49180": ["Использовано ", ["used"], "%"],
@@ -11684,6 +11709,10 @@
   "cc79e9adf707d227": ["Источник: ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": осталось ", ["left"], "% на ", ["accounts"], " аккаунтах"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "51177dfc5e4539a3": "Could not read this thread's cost.",
+  "dc0ec49c296053dd": "An estimate at list price from the Usage page's rates, not your bill. Cache writes use the 5-minute rate. Forks are not included.",
+  "da19c6889b0d8d7b": "Some usage was missing or has no price, and is not counted.",
+  "22aec2ce8e3cbf74": "Built-in subagent tokens are priced at the parent's model, without cache discounts.",
   "3484ce88f43275a5": "API буфера обмена недоступен при копировании запроса администратору.",
   "2009fe299751c846": "Не удалось скопировать запрос администратору в буфер обмена.",
   "3dcd23340601462b": "Запрос скопирован",
@@ -12352,6 +12381,7 @@
   "42f51f3ddf0d05fa": ["Поиск в интернете: ", ["label"]],
   "d5e49858274cf431": ["Поиск: ", ["label"]],
   "d68b45e475008816": [["text"], " Подробнее в треде."],
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "463fcb12d9b63828": "Не удалось применить выбор модели",
   "7e29ccd5cb6fa639": ["Выбор модели не сохранён. ", ["detail"]],
   "47290c89be393cdb": [
@@ -18789,6 +18819,7 @@
   "7e162f5e585f704e": "Тред: остановить",
   "fc6b079f314157b8": "Тред: предыдущий",
   "1c49865d3474a6fc": "Тред: следующий",
+  "7c51f24eaefff8cf": "Thread: Next Needing You",
   "30d79ff11cedf981": "Тред: Переключить статус прочтения",
   "f3d8f81de0f3f663": "Тред: разобрать",
   "81af34b9e2bb4ed7": "Тред: закрепить",
@@ -20507,6 +20538,9 @@
   "f969738f6417c716": "Отложить до сброса лимитов",
   "d5110e041bd41b25": "Варианты откладывания",
   "ce4c1599719b5fd0": "Перенос строк",
+  "a53352e1c258c3f8": "Composer at top",
+  "a6b989855cf76abb": "Turn stats",
+  "16fdadf5c5ff3460": "Background work above composer",
   "50ae4184e50fc9f0": "Контекст поля ввода",
   "5b0e2687bc15a535": "Строки тредов боковой панели",
   "7ab7e47220db2448": "Состояние файлов диффа по умолчанию",
@@ -22313,6 +22347,12 @@
   "59fc7da969abeb76": "По умолчанию переносить длинные строки в блоках кода, диффах и предпросмотре файлов.",
   "2f235e2cee4e0fa0": "Сбросить перенос строк к значению по умолчанию",
   "dd67785d7253cec3": "Переносить код, диффы и предпросмотр файлов по умолчанию",
+  "d94fba9c61ea22c6": "Put the composer above the timeline and show the newest messages first.",
+  "b703304bad09a2a3": "Reset composer position to default",
+  "98d20361a1a68ee4": "Show the model, duration and tokens per second under each finished turn.",
+  "37e231948704fd50": "Reset turn stats to default",
+  "2e19a91033a30529": "Show running subagents and shells in a pill above the composer, with their details and Stop.",
+  "4984a36689088173": "Reset background work above composer to default",
   "34396a05933bcb3e": "Задать шрифты промпта, кода и терминала по отдельности вместо одного моноширинного.",
   "932e49c46f8e0f81": "Отдельные шрифты",
   "cad6c828ced1ad68": "Моноширинный шрифт",
@@ -22745,6 +22785,9 @@
   "a129ff57c65b1a19": "типографика семейство размер моноширинный вывод",
   "31ca09a5a167e0ab": "типографика дополнительно промпт код терминал шрифт семейство размер отдельно",
   "a21b972592cbd8b3": "типографика текст оттенки серого сглаживание macos тонкий",
+  "7e429ccb3acfbcbf": "inverted timeline newest first reverse feed input box top",
+  "952f8cecefe2a669": "model duration tokens per second speed footer",
+  "f4016beb64f90885": "subagents shells running activity capsule stop",
   "11d55d2e33a6a8b3": "длинные строки блоки кода диффы предпросмотр файлов",
   "c545435b9a68df44": "объединить одинаковые репозитории окружения боковая панель",
   "39194bef4bf64ce3": "скрыть показать боковая панель вкладки пул-реквесты задачи использование",
@@ -25488,6 +25531,7 @@
   "280f5129804c69ed": [["label"], " (необязательно)"],
   "025dcc42eb22e58a": "Открывать треды с последнего сообщения",
   "3b2d9ef9d4799c03": "Открытие тредов",
+  "29960e4a9da5636e": "Off while Composer at top is on, which already opens on the start of the latest reply.",
   "a4b4399b75cd2179": "Показывает ваше последнее сообщение вверху, а ответ под ним, вместо перехода в конец.",
   "1b8cfc667adcf52e": "Сбросить открытие тредов с последнего сообщения",
   "e49e4b1059a2797c": "прокрутка позиция якорь переход низ конец последнее сообщение ответ начало чтение",

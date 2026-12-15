@@ -20,6 +20,7 @@ const RPC_AGGREGATES = {
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: "orchestrationV2",
   [ORCHESTRATION_V2_WS_METHODS.getWorkflowScript]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: "orchestration",
+  [ORCHESTRATION_V2_WS_METHODS.getThreadCost]: "orchestration",
   [ANTIGRAVITY_SWARM_WS_METHODS.getSwarm]: "orchestration",
   [ANTIGRAVITY_SWARM_WS_METHODS.getSwarmWorkerTranscript]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: "orchestration",

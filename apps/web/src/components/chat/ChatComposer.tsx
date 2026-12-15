@@ -496,6 +496,8 @@ export interface ChatComposerProps {
   bannerItems: readonly ComposerBannerStackItem[];
   /** The Scroll to end button is showing just above the composer, where the level pill floats. */
   scrollToEndShown?: boolean;
+  /** The pill floats below the composer when it sits at the top of the thread. */
+  composerAtTop?: boolean;
   resumeCompactionTokens: number | null;
   keepFullHistory: boolean;
   onToggleKeepFullHistory: () => void;
@@ -2413,9 +2415,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     <div
       data-chat-composer-dictation-pill="true"
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-full z-20 flex justify-center",
-        // Both sit centered above the composer, so the pill moves above the button.
-        props.scrollToEndShown && !composerSuggestionsVisible ? "mb-12" : "mb-2",
+        "pointer-events-none absolute inset-x-0 z-20 flex justify-center",
+        props.composerAtTop ? "top-full" : "bottom-full",
+        // Both sit centered beside the composer, so the pill moves past the button.
+        props.composerAtTop
+          ? props.scrollToEndShown && !composerSuggestionsVisible
+            ? "mt-12"
+            : "mt-2"
+          : props.scrollToEndShown && !composerSuggestionsVisible
+            ? "mb-12"
+            : "mb-2",
       )}
     >
       <ComposerDictationLevelPill

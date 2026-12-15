@@ -7,6 +7,7 @@ import {
   TYPE_TO_FOCUS_EDITABLE_SELECTOR,
   TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR,
 } from "./composerFocusRedirect";
+import { scrollInvertedForKey, timelineScrollSign } from "./invertedTimelineInput";
 import { resolveTimelineIsAtEnd } from "./MessagesTimeline.logic";
 import { createUpwardScrollDetector, isTimelineScrollTarget } from "./timelineScrollTarget";
 
@@ -104,7 +105,8 @@ export function attachTimelineViewport(
   const handleWheel = (event: WheelEvent) => {
     if (event.ctrlKey || !isTimelineScrollTarget(event.target, scrollNode, event.deltaY, event))
       return;
-    emit({ source: "wheel", direction: event.deltaY < 0 ? "up" : "down" });
+    const scrollDelta = event.deltaY * timelineScrollSign(scrollNode);
+    emit({ source: "wheel", direction: scrollDelta < 0 ? "up" : "down" });
   };
   const handleTouchMove = () => emit({ source: "touch" });
   // A text selection dragged past the viewport's edge scrolls it with no wheel, key or touch
@@ -159,6 +161,11 @@ export function attachTimelineViewport(
       (scrollNode.contains(event.target) &&
         !isTimelineScrollTarget(event.target, scrollNode, direction === "up" ? -1 : 1))
     ) {
+      return;
+    }
+    // Directions here are in scrollTop terms, which the inverted list draws upside down.
+    if (timelineScrollSign(scrollNode) === -1 && scrollInvertedForKey(scrollNode, event)) {
+      emit({ source: "key", key: event.key, direction: direction === "up" ? "down" : "up" });
       return;
     }
     emit({ source: "key", key: event.key, direction });

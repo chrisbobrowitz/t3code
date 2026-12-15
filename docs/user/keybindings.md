@@ -84,6 +84,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 
 - `thread.stop` (`Escape`): Interrupts the running turn when no dialog, menu, Find bar, or text input (except an empty composer) has focus.
 - `thread.popout` (desktop only) opens the thread in its own window or returns it to the main window. Enable **Settings → Labs → Thread pop-out windows** and assign a shortcut to use it.
+- `thread.nextNeedsAttention` (`alt+j`): Opens the next sidebar thread that needs you, wrapping around: one waiting on an approval, input or a request, one that failed or hit a usage limit, an unread result, or a snooze that woke.
 - `thread.regenerateTitle`: Regenerates the focused thread's title (unbound by default).
 - `thread.toggleRead` (unbound by default): Marks the focused thread's latest result read or unread.
 - `chat.citeSelection`: Cites the text selected in an assistant message, like clicking **Cite** (unbound by default).

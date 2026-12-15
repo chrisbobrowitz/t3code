@@ -324,6 +324,7 @@ import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationGetWorkflowScriptError,
   OrchestrationV2GetNativeChildWorkError,
+  OrchestrationV2GetThreadCostError,
   OrchestrationV2StopWorkflowError,
   OrchestrationV2ForceStopThreadError,
   OrchestrationV2DispatchCommandError,
@@ -2487,6 +2488,12 @@ const WsOrchestrationV2GetNativeChildWorkRpc = Rpc.make(
   },
 );
 
+const WsOrchestrationV2GetThreadCostRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.getThreadCost, {
+  payload: OrchestrationV2RpcSchemas.getThreadCost.input,
+  success: OrchestrationV2RpcSchemas.getThreadCost.output,
+  error: Schema.Union([OrchestrationV2GetThreadCostError, EnvironmentAuthorizationError]),
+});
+
 const WsOrchestrationV2GetAntigravitySwarmRpc = Rpc.make(ANTIGRAVITY_SWARM_WS_METHODS.getSwarm, {
   payload: OrchestrationV2GetAntigravitySwarmInput,
   success: OrchestrationV2GetAntigravitySwarmResult,
@@ -3030,6 +3037,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2DispatchCommandRpc,
   WsOrchestrationV2GetWorkflowScriptRpc,
   WsOrchestrationV2GetNativeChildWorkRpc,
+  WsOrchestrationV2GetThreadCostRpc,
   WsOrchestrationV2GetAntigravitySwarmRpc,
   WsOrchestrationV2GetAntigravitySwarmWorkerTranscriptRpc,
   WsOrchestrationV2StopWorkflowRpc,

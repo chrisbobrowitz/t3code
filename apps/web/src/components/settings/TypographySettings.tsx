@@ -41,6 +41,7 @@ import {
 import {
   isAdvancedTypographyTarget,
   revealSettingsSearchTarget,
+  type SettingsSearchItemId,
   useSearchableSetting,
 } from "./settingsSearch";
 
@@ -285,6 +286,71 @@ function WordWrapRow() {
   );
 }
 
+type ChatToggleKey = "invertChatTimeline" | "showTurnStats" | "showComposerActivity";
+
+function ChatToggleRow(props: {
+  id: SettingsSearchItemId;
+  setting: ChatToggleKey;
+  label: string;
+  description: string;
+  resetLabel: string;
+}) {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const { setting } = props;
+  return (
+    <SettingsRow
+      {...searchableSetting(props.id)}
+      description={props.description}
+      resetAction={
+        settings[setting] !== DEFAULT_UNIFIED_SETTINGS[setting] ? (
+          <SettingResetButton
+            ariaLabel={props.resetLabel}
+            onClick={() => updateSettings({ [setting]: DEFAULT_UNIFIED_SETTINGS[setting] })}
+          />
+        ) : null
+      }
+      control={
+        <Switch
+          checked={settings[setting]}
+          onCheckedChange={(checked) => updateSettings({ [setting]: Boolean(checked) })}
+          aria-label={props.label}
+        />
+      }
+    />
+  );
+}
+
+function ChatLayoutRows() {
+  const gt = useGT();
+  return (
+    <>
+      <ChatToggleRow
+        id="invert-chat-timeline"
+        setting="invertChatTimeline"
+        label={gt`Composer at top`}
+        description={gt`Put the composer above the timeline and show the newest messages first.`}
+        resetLabel={gt`Reset composer position to default`}
+      />
+      <ChatToggleRow
+        id="show-turn-stats"
+        setting="showTurnStats"
+        label={gt`Turn stats`}
+        description={gt`Show the model, duration and tokens per second under each finished turn.`}
+        resetLabel={gt`Reset turn stats to default`}
+      />
+      <ChatToggleRow
+        id="show-composer-activity"
+        setting="showComposerActivity"
+        label={gt`Background work above composer`}
+        description={gt`Show running subagents and shells in a pill above the composer, with their details and Stop.`}
+        resetLabel={gt`Reset background work above composer to default`}
+      />
+    </>
+  );
+}
+
 function FontSettingsGroup() {
   return (
     <>
@@ -374,6 +440,7 @@ export function TypographySection() {
     <SettingsSection id="typography" title={gt`Typography`}>
       {showAdvanced ? <FontSettingsGroup /> : <SimpleFontRows />}
       <WordWrapRow />
+      <ChatLayoutRows />
       <AdvancedSettings
         targetIds={[searchableSetting("separate-fonts").id, searchableSetting("font-smoothing").id]}
       >

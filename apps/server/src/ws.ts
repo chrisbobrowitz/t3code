@@ -155,6 +155,7 @@ import { RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as AntigravitySwarmQuery from "./orchestration-v2/AntigravitySwarmQuery.ts";
+import { readThreadCost } from "./usage/threadCost.ts";
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -3625,6 +3626,11 @@ const layerWsRpc = (
             readWorkflowScript({ scriptPath: input.scriptPath }),
           [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: (input) =>
             nativeChildWork.getNativeChildWork(input),
+          [ORCHESTRATION_V2_WS_METHODS.getThreadCost]: (input) =>
+            readThreadCost(input.threadId).pipe(
+              Effect.provideService(SqlClient.SqlClient, sql),
+              Effect.provideService(UsageService.UsageService, usage),
+            ),
           [ANTIGRAVITY_SWARM_WS_METHODS.getSwarm]: (input) =>
             antigravitySwarm.getAntigravitySwarm(input),
           [ANTIGRAVITY_SWARM_WS_METHODS.getSwarmWorkerTranscript]: (input) =>
@@ -4226,7 +4232,7 @@ const layerWsRpc = (
                   new ProviderSetupError({
                     instanceId: input.instanceId,
                     operation: "mcp-status",
-                    detail: error.detail,
+                    detail: redactProviderFailureText(error.detail),
                   }),
               ),
             );

@@ -1,5 +1,5 @@
 import { T } from "gt-react";
-import { ChevronDownIcon, PaperclipIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PaperclipIcon } from "lucide-react";
 
 import { Button } from "../ui/button";
 
@@ -21,18 +21,20 @@ export function WorkspaceFileDropOverlay() {
 }
 
 /**
- * Sits `bottom` pixels up, clear of the composer and its attached banners. The summary names
- * what waits at the end of the timeline, which is out of view while it shows.
+ * Sits `bottom` pixels up (down from the top when inverted), clear of the composer and its
+ * attached banners. The summary names what waits at the end of the timeline, which is out of
+ * view while it shows.
  */
 export function ScrollToEndButton(props: {
   readonly bottom: number;
+  readonly inverted?: boolean;
   readonly summary: string | null;
   readonly onScrollToEnd: () => void;
 }) {
   return (
     <div
       className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex justify-center py-1.5"
-      style={{ bottom: props.bottom }}
+      style={props.inverted ? { top: props.bottom } : { bottom: props.bottom }}
     >
       <Button
         data-scroll-to-end="true"
@@ -42,7 +44,11 @@ export function ScrollToEndButton(props: {
         size="xs"
         variant="glass"
       >
-        <ChevronDownIcon className="size-3.5" />
+        {props.inverted ? (
+          <ChevronUpIcon className="size-3.5" />
+        ) : (
+          <ChevronDownIcon className="size-3.5" />
+        )}
         <T>Scroll to end</T>
         {props.summary === null ? null : (
           <span className="text-muted-foreground">
