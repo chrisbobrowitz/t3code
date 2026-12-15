@@ -13,7 +13,7 @@ import {
 import { msg, useMessages, type Msg } from "gt-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { m } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -94,7 +94,11 @@ export function useProviderMcpStatus(target: {
   return { query, requested: isRequested, check, ...actions };
 }
 
-function actionFailureTitle(server: string, action: ProviderMcpServerAction): string {
+function actionFailureTitle(
+  m: MessageResolver,
+  server: string,
+  action: ProviderMcpServerAction,
+): string {
   switch (action) {
     case "reauthenticate":
       return m(msg`Could not reauthenticate ${{ server }}`);
@@ -119,6 +123,7 @@ function useMcpActions(
   },
   refresh: () => void,
 ) {
+  const m = useMessages();
   const login = useAtomCommand(serverEnvironment.providerMcpLogin, { reportFailure: false });
   const invokeAction = useAtomCommand(serverEnvironment.providerMcpAction, {
     reportFailure: false,
@@ -222,7 +227,7 @@ function useMcpActions(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: actionFailureTitle(server, action),
+          title: actionFailureTitle(m, server, action),
           description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? "",
         }),
       );

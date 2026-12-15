@@ -12,9 +12,9 @@ import type {
   AntigravitySwarmSnapshot,
   OrchestrationV2Subagent,
 } from "@t3tools/contracts";
-import { msg, part, plural, type Msg } from "gt-react";
+import { mSource, msg, part, plural, type Msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 export type SwarmBadgeVariant = "success" | "info" | "secondary" | "error" | "warning";
 
@@ -195,7 +195,7 @@ export function swarmSummaryDotClass(counts: SwarmMemberCounts): string {
 
 export function formatSwarmMemberSummary(
   counts: SwarmMemberCounts,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const parts: string[] = [];
   if (counts.working > 0) {
