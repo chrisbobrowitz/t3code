@@ -1,8 +1,6 @@
-import type {
-  EnvironmentId,
-  OrchestrationV2NativeChildStep,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2NativeChildStep } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { T, useGT } from "gt-react";
 import {
   BotIcon,

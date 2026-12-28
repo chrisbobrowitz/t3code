@@ -1,4 +1,7 @@
-import type { ProviderMcpServerAction, ProviderMcpServerStatus } from "@t3tools/contracts";
+import type {
+  ProviderMcpServerAction,
+  ProviderMcpServerStatus,
+} from "@t3tools/contracts/providerMcp";
 import { T, useGT } from "gt-react";
 import {
   KeyRoundIcon,

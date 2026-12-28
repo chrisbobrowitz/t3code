@@ -2,7 +2,7 @@ import type {
   ProviderMcpServerAction,
   ProviderMcpServerState,
   ProviderMcpServerStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerMcp";
 
 /** OpenCode 1.x and 2.x both report `{ status, error? }` per server. */
 export interface OpenCodeMcpStatus {

@@ -2,7 +2,7 @@ import type {
   ProviderMcpServerAction,
   ProviderMcpServerState,
   ProviderMcpServerStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerMcp";
 import * as Predicate from "effect/Predicate";
 
 /** The fields T3 reads from an app-server `mcpServerStatus/list` entry. */

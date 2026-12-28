@@ -1,17 +1,14 @@
 import * as DateTime from "effect/DateTime";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import {
-  NodeId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-  type AntigravitySwarmMember,
-  type AntigravitySwarmMessage,
-  type AntigravitySwarmPlan,
-  type AntigravitySwarmSnapshot,
-  type OrchestrationV2Subagent,
-} from "@t3tools/contracts";
+import { NodeId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  AntigravitySwarmMember,
+  AntigravitySwarmMessage,
+  AntigravitySwarmPlan,
+  AntigravitySwarmSnapshot,
+} from "@t3tools/contracts/antigravitySwarm";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

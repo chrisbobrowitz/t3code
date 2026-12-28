@@ -5,15 +5,10 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { readWorkflowQuestion } from "@t3tools/client-runtime/workflows";
-import {
-  ThreadId,
-  type EnvironmentId,
-  type ScopedThreadRef,
-  type ServerProvider,
-  type WorkflowQuestion,
-  type WorkflowRun,
-  type WorkflowRunDetail,
-} from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { WorkflowQuestion, WorkflowRun, WorkflowRunDetail } from "@t3tools/contracts/workflow";
 import { Link } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
@@ -41,7 +36,7 @@ import { projectEnvironment } from "../../state/projects";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -902,7 +897,7 @@ function EgmRunsSection(props: {
                 <div className="truncate font-medium">{run.title || run.workflow}</div>
                 <div className="text-2xs text-muted-foreground">
                   {run.workflow} ·{" "}
-                  {formatRelativeTimeLabel(run.startedAt, Date.parse(props.nowIso))}
+                  {formatRelativeTimeLabel(run.startedAt, messages, Date.parse(props.nowIso))}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">

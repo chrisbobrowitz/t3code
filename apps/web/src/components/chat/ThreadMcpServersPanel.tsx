@@ -1,10 +1,10 @@
-import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
-  type ProviderInstanceId,
-  type ProviderMcpServerState,
-  type ProviderMcpServerStatus,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  ProviderMcpServerState,
+  ProviderMcpServerStatus,
+} from "@t3tools/contracts/providerMcp";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, PlugIcon, RefreshCwIcon } from "lucide-react";
 import * as Schema from "effect/Schema";

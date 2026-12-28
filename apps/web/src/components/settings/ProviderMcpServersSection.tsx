@@ -1,9 +1,7 @@
-import { AuthProvidersManageScope } from "@t3tools/contracts";
-import type {
-  EnvironmentId,
-  ProviderInstanceId,
-  ProviderMcpServerStatus,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderMcpServerStatus } from "@t3tools/contracts/providerMcp";
 import { part, plural, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 

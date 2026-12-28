@@ -1,11 +1,11 @@
-import type { KeepAwakeHold } from "@t3tools/contracts";
+import type { KeepAwakeHold } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { CoffeeIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 
 import { useAtomValue } from "@effect/atom-react";
-import type { ServerSettings } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ServerSettings } from "@t3tools/contracts/settings";
+import * as Atom from "effect/reactivity/Atom";
 
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";

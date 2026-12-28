@@ -1,15 +1,13 @@
-import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type {
   AntigravitySwarmSnapshot,
-  EnvironmentId,
   OrchestrationV2GetAntigravitySwarmResult,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/antigravitySwarm";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useRef } from "react";
 
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
-import { isSwarmActive, swarmTurnActivitySignature } from "./swarmPresentation.logic";
+import { isSwarmActive } from "./swarmPresentation.logic";
 
 /**
  * Tracks Antigravity swarm state without idle polling: reads once on Antigravity
@@ -20,10 +18,11 @@ export function useAntigravitySwarmActivity(input: {
   readonly enabled: boolean;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId | null;
-  readonly turnItems: ThreadStructure["turnItems"];
+  /** `swarmTurnActivitySignature` of the thread's turn items; null when none are swarm activity. */
+  readonly activitySignature: string | null;
   readonly isWorking: boolean;
 }): AntigravitySwarmSnapshot | null {
-  const { enabled, environmentId, threadId, turnItems, isWorking } = input;
+  const { enabled, environmentId, threadId, activitySignature, isWorking } = input;
   const queryTarget =
     enabled && threadId !== null
       ? {
@@ -45,7 +44,6 @@ export function useAntigravitySwarmActivity(input: {
   );
   const liveSwarm = liveQuery.data?.swarm ?? null;
 
-  const activitySignature = enabled ? swarmTurnActivitySignature(turnItems) : null;
   const previousSignatureRef = useRef<string | null>(activitySignature);
   const previousWorkingRef = useRef<boolean>(isWorking);
   const previousThreadKeyRef = useRef<string | null>(

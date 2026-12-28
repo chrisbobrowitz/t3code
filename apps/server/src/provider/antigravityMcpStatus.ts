@@ -2,7 +2,7 @@ import type {
   ProviderMcpServerAction,
   ProviderMcpServerState,
   ProviderMcpServerStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerMcp";
 import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

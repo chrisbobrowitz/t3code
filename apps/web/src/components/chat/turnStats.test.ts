@@ -1,6 +1,8 @@
 // Failure modes covered: an unfinished run shows a line; a rate is made up from partial or
 // local-command usage; turns from a superseded attempt count toward the rate or the model.
-import { ProviderInstanceId, RunAttemptId, RunId, type TurnTokenUsage } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RunAttemptId, RunId } from "@t3tools/contracts/baseSchemas";
+import type { TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
 import * as DateTime from "effect/DateTime";
 import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";

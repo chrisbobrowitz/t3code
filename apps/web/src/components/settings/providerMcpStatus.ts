@@ -1,10 +1,10 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
-  EnvironmentId,
-  ProviderInstanceId,
   ProviderMcpServerAction,
   ProviderMcpServerState,
   ProviderMcpServerStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerMcp";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   isAtomCommandInterrupted,

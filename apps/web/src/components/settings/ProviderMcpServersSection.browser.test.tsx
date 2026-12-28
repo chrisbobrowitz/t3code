@@ -1,10 +1,10 @@
-import {
-  AuthProvidersManageScope,
-  EnvironmentId,
-  ProviderInstanceId,
-  type ProviderMcpServerStatus,
-  type ProviderMcpStatusResult,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  ProviderMcpServerStatus,
+  ProviderMcpStatusResult,
+} from "@t3tools/contracts/providerMcp";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

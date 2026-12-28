@@ -5,8 +5,8 @@ import {
   OrchestrationV2GetAntigravitySwarmWorkerTranscriptError,
   type OrchestrationV2GetAntigravitySwarmWorkerTranscriptInput,
   type OrchestrationV2GetAntigravitySwarmWorkerTranscriptResult,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/antigravitySwarm";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";

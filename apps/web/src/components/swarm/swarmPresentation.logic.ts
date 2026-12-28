@@ -10,8 +10,8 @@ import type {
   AntigravitySwarmMessage,
   AntigravitySwarmPlan,
   AntigravitySwarmSnapshot,
-  OrchestrationV2Subagent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/antigravitySwarm";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
 import { mSource, msg, part, plural, type Msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";

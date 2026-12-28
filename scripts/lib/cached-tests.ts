@@ -76,12 +76,52 @@ export function matchesTestPath(file: string, filters: Array<string>) {
   );
 }
 
+// Their `test` task is in their vite.config.ts, not package.json, and runs with the root config.
+const rootConfigTestPackages = new Set([
+  "evals",
+  "infra/relay",
+  "infra/task-cache",
+  "oxlint-plugin-t3code",
+  "packages/contracts",
+  "packages/effect-acp",
+  "packages/effect-codex-app-server",
+  "packages/issue-tracker-jira",
+  "packages/issue-tracker-linear",
+  "packages/provider-acp",
+  "packages/provider-acp-registry",
+  "packages/provider-core",
+  "packages/provider-cursor",
+  "packages/provider-fx",
+  "packages/provider-kiro",
+  "packages/provider-muse",
+  "packages/provider-opencode",
+  "packages/provider-pi",
+  "packages/provider-testing",
+  "packages/secret-provider-core",
+  "packages/secret-provider-onepassword",
+  "packages/shared",
+  "packages/source-control-azure-devops",
+  "packages/source-control-bitbucket",
+  "packages/source-control-bitbucket-data-center",
+  "packages/source-control-core",
+  "packages/source-control-cursor-origin",
+  "packages/source-control-forgejo",
+  "packages/source-control-gitcafe",
+  "packages/source-control-github",
+  "packages/source-control-gitlab",
+  "packages/source-control-tanstack-source",
+  "packages/ssh",
+  "packages/tailscale",
+]);
+
+// The request arrives as a file because Linux caps one environment string at 128 KiB, which the
+// checkout's full test list nearly fills.
 export function cachedTestTasks(
-  raw: string | undefined,
+  requestFile: string | undefined,
   root = NodePath.resolve(import.meta.dirname, "../.."),
 ): Record<string, CachedTestTask> {
-  if (!raw) return {};
-  const request: unknown = JSON.parse(raw);
+  if (!requestFile) return {};
+  const request: unknown = JSON.parse(NodeFS.readFileSync(requestFile, "utf8"));
   if (
     typeof request !== "object" ||
     request === null ||
@@ -101,6 +141,9 @@ export function cachedTestTasks(
   if (!Array.isArray(uncached) || !uncached.every((file) => typeof file === "string")) {
     throw new Error("Invalid uncached test files");
   }
+  const startFirst = new Set<unknown>(
+    "startFirst" in request && Array.isArray(request.startFirst) ? request.startFirst : [],
+  );
   const files: Array<string> = [];
   for (const file of request.files) {
     if (
@@ -116,16 +159,23 @@ export function cachedTestTasks(
   const tasks: Record<string, CachedTestTask> = {};
   const sorted = [...new Set(files)].sort();
   const packages = new Map<string, Array<string>>();
+  const owners = new Map<string, string>();
   for (const file of sorted) {
-    let directory = NodePath.dirname(NodePath.join(root, file));
-    while (directory !== root && !NodeFS.existsSync(NodePath.join(directory, "package.json"))) {
-      directory = NodePath.dirname(directory);
+    const folder = NodePath.dirname(NodePath.join(root, file));
+    let directory = owners.get(folder);
+    if (directory === undefined) {
+      directory = folder;
+      while (directory !== root && !NodeFS.existsSync(NodePath.join(directory, "package.json"))) {
+        directory = NodePath.dirname(directory);
+      }
+      owners.set(folder, directory);
     }
     const entries = packages.get(directory) ?? [];
     entries.push(file);
     packages.set(directory, entries);
   }
   for (const [directory, entries] of packages) {
+    const name = NodePath.relative(root, directory).replaceAll("\\", "/");
     const manifest: unknown = JSON.parse(
       NodeFS.readFileSync(NodePath.join(directory, "package.json"), "utf8"),
     );
@@ -139,7 +189,9 @@ export function cachedTestTasks(
       "test" in manifest.scripts &&
       typeof manifest.scripts.test === "string"
         ? manifest.scripts.test
-        : "vp test run";
+        : rootConfigTestPackages.has(name)
+          ? `vp test run --config ${NodePath.posix.relative(name, "vite.config.ts")} --dir .`
+          : "vp test run";
     if (!command.startsWith("vp test run")) {
       throw new Error(`Unsupported test command in ${directory}`);
     }
@@ -152,7 +204,10 @@ export function cachedTestTasks(
     for (const group of groups) {
       const key = NodeCrypto.createHash("sha256").update(group.join("\0")).digest("hex");
       const cached = !uncached.includes(group[0]!);
-      tasks[`test-cache:${key}`] = {
+      // Vite+ takes ready tasks in descending name order. The prefix is only
+      // a scheduling hint: neither membership nor correctness depends on it.
+      const priority = group.some((file) => startFirst.has(file)) ? "priority-" : "";
+      tasks[`test-cache:${priority}${key}`] = {
         dependsOn: [runTask],
         command: `${cached ? `${includeMarker}=1 ` : ""}${command} ${group.map((file) => `'${NodePath.relative(directory, NodePath.join(root, file)).replaceAll("'", "'\"'\"'")}'`).join(" ")}`,
         ...(directory === root ? {} : { cwd: NodePath.relative(root, directory) }),

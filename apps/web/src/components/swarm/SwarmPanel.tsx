@@ -3,13 +3,12 @@ import type {
   AntigravitySwarmMember,
   AntigravitySwarmMessage,
   AntigravitySwarmSnapshot,
-  EnvironmentId,
   OrchestrationV2GetAntigravitySwarmResult,
   OrchestrationV2GetAntigravitySwarmWorkerTranscriptResult,
-  OrchestrationV2Subagent,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/antigravitySwarm";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowLeftIcon,

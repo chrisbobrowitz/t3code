@@ -1,11 +1,11 @@
 import { msg } from "gt-react";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type {
-  ServerProvider,
   WorkflowQuestion,
   WorkflowRun,
   WorkflowStep,
   WorkflowSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/workflow";
 
 export const EGM_WORKFLOW_NAMES = {
   review: "egm-review",

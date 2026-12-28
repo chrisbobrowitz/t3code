@@ -1,9 +1,8 @@
 import type {
   AntigravitySwarmSnapshot,
-  EnvironmentId,
   OrchestrationV2GetAntigravitySwarmResult,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/antigravitySwarm";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import { ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 

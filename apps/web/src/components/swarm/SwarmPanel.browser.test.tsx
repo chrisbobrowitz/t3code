@@ -1,17 +1,13 @@
 import "~/index.css";
 import * as DateTime from "effect/DateTime";
-import {
-  EnvironmentId,
-  NodeId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-  type AntigravitySwarmSnapshot,
-  type OrchestrationV2GetAntigravitySwarmResult,
-  type OrchestrationV2GetAntigravitySwarmWorkerTranscriptResult,
-  type OrchestrationV2Subagent,
-} from "@t3tools/contracts";
+import { EnvironmentId, NodeId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  AntigravitySwarmSnapshot,
+  OrchestrationV2GetAntigravitySwarmResult,
+  OrchestrationV2GetAntigravitySwarmWorkerTranscriptResult,
+} from "@t3tools/contracts/antigravitySwarm";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
