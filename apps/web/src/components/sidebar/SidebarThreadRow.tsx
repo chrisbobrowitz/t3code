@@ -55,6 +55,7 @@ import {
   ClockIcon,
   FolderGit2Icon,
   GitBranchIcon,
+  MessageCircleReplyIcon,
   PinIcon,
   PinOffIcon,
   SquarePenIcon,
@@ -150,6 +151,7 @@ import { InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { isAwaitingReply, useAwaitingReplyStore } from "./awaitingReply";
 import {
   SidebarThreadHostPressureIcon,
   SidebarThreadHostPressureLine,
@@ -707,6 +709,7 @@ const TOP_STATUS_ICONS = {
   approval: ShieldAlertFilledIcon,
   failed: CircleAlertFilledIcon,
   done: CircleCheckFilledIcon,
+  awaiting: MessageCircleReplyIcon,
   woke: AlarmClockFilledIcon,
 } as const;
 
@@ -725,6 +728,8 @@ export function resolveThreadStatusPresentation(
     readonly goal: boolean;
     readonly woke: boolean;
     readonly unread: boolean;
+    /** A finished turn the user has seen but not answered or marked handled. */
+    readonly awaiting?: boolean;
   },
 ) {
   return input.status === "preparing" || input.status === "working"
@@ -795,7 +800,13 @@ export function resolveThreadStatusPresentation(
                           icon: "done" as const,
                           className: "text-success-foreground",
                         }
-                      : null;
+                      : input.awaiting
+                        ? {
+                            label: gt({ context: "thread status" })`Awaiting reply`,
+                            icon: "awaiting" as const,
+                            className: "text-success-foreground",
+                          }
+                        : null;
 }
 
 /** Resolves a thread row's status and top-right badge; null `topStatus` leaves the slot to time. */
@@ -804,6 +815,8 @@ export function resolveSidebarThreadStatus(
   lastVisitedAt: string | undefined,
   wokeAt: string | null,
   gt: ReturnType<typeof useGT>,
+  /** Passing the device's handled mark turns on Awaiting reply; omitted, it never shows. */
+  awaitingReply?: { readonly handledCompletedAt: string | undefined },
 ) {
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
   const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
@@ -813,6 +826,16 @@ export function resolveSidebarThreadStatus(
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
+  const isAwaiting =
+    awaitingReply !== undefined &&
+    isAwaitingReply({
+      status,
+      isUnread,
+      isWoke,
+      isSettled: thread.settledOverride === "settled",
+      latestRun: thread.latestRun,
+      handledCompletedAt: awaitingReply.handledCompletedAt,
+    });
   const topStatus =
     status === "connecting" || status === "reconnecting" || status === "offline"
       ? {
@@ -830,8 +853,9 @@ export function resolveSidebarThreadStatus(
           goal: thread.goal?.status === "active",
           woke: isWoke,
           unread: isUnread,
+          awaiting: isAwaiting,
         });
-  return { status, topStatus, isWoke, isUnread };
+  return { status, topStatus, isWoke, isUnread, isAwaiting };
 }
 
 export function ThreadTopStatusLabel(props: {
@@ -1108,15 +1132,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
-  const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
+  const handledCompletedAt = useAwaitingReplyStore((state) => state.handled[threadKey]);
+  const { isUnread, status, isWoke, topStatus, isAwaiting } = resolveSidebarThreadStatus(
     thread,
     lastVisitedAt,
     props.wokeAt,
     gt,
+    { handledCompletedAt },
   );
+  const awaitingCompletedAt = isAwaiting ? (thread.latestRun?.completedAt ?? null) : null;
+  const markHandled =
+    awaitingCompletedAt === null
+      ? null
+      : () => useAwaitingReplyStore.getState().markHandled(threadKey, awaitingCompletedAt);
   const shouldRecede = shouldRecedeThreadListRow({
     status,
-    isUnread,
+    isUnread: isUnread || isAwaiting,
     isWoke,
     isActive: props.isActive,
     isSelected,
@@ -1215,6 +1246,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         addFolders: () => {},
       })
     : null;
+  const handleMarkHandledClick = (event: ReactMouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    markHandled?.();
+  };
   const handleSettleClick = (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1277,7 +1313,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
-  const hasStatusSlotControls = props.settlementSupported || showSnoozeButton || hasUnsentDraft;
+  const hasStatusSlotControls =
+    props.settlementSupported || showSnoozeButton || hasUnsentDraft || markHandled !== null;
   const jumpHintLabel = snoozeMenuOpen ? null : props.jumpLabel;
   const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
@@ -2084,6 +2121,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >
+                    {markHandled ? (
+                      <SharedTooltipTrigger
+                        side="right"
+                        render={
+                          <button
+                            type="button"
+                            aria-label={gt`Mark handled`}
+                            onClick={handleMarkHandledClick}
+                            onPointerDown={handleActionPointerDown}
+                            className="inline-flex cursor-pointer items-center rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                          />
+                        }
+                        label={gt`Mark handled`}
+                      >
+                        <MessageCircleReplyIcon className="size-3.5" />
+                      </SharedTooltipTrigger>
+                    ) : null}
                     {showSnoozeButton ? (
                       <SnoozeMenuButton
                         open={snoozeMenuOpen}
@@ -2255,6 +2309,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         }
                       >
                         <XIcon className="size-3.5" />
+                      </SharedTooltipTrigger>
+                    ) : null}
+                    {markHandled ? (
+                      <SharedTooltipTrigger
+                        side="right"
+                        render={
+                          <button
+                            type="button"
+                            aria-label={gt`Mark handled`}
+                            onClick={handleMarkHandledClick}
+                            onPointerDown={handleActionPointerDown}
+                            className="inline-flex cursor-pointer items-center rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                          />
+                        }
+                        label={gt`Mark handled`}
+                      >
+                        <MessageCircleReplyIcon className="size-3.5" />
                       </SharedTooltipTrigger>
                     ) : null}
                     {showSnoozeButton ? (
